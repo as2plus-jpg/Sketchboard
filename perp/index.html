@@ -83,7 +83,7 @@
 
   /* ---------- pair cards ---------- */
   .pairs{display:grid;gap:10px}
-  @media (min-width:700px){ .pairs{grid-template-columns:repeat(3,1fr)} }
+  @media (min-width:560px){ .pairs{grid-template-columns:repeat(2,1fr)} }
   .pair{
     background:var(--panel);border:1px solid var(--hair);border-radius:14px;
     padding:12px 13px 11px;position:relative;overflow:hidden;
@@ -240,6 +240,7 @@
       <div class="egrid">
         <div class="ef"><label for="e-samsung">삼성전자 (KRX)</label><input id="e-samsung" inputmode="numeric" placeholder="—"></div>
         <div class="ef"><label for="e-hynix">SK하이닉스 (KRX)</label><input id="e-hynix" inputmode="numeric" placeholder="—"></div>
+        <div class="ef"><label for="e-samsungem">삼성전기 (KRX)</label><input id="e-samsungem" inputmode="numeric" placeholder="—"></div>
         <div class="ef"><label for="e-kodex200">KODEX 200</label><input id="e-kodex200" inputmode="numeric" placeholder="—"></div>
         <div class="ef"><label for="e-kospi200">코스피200</label><input id="e-kospi200" inputmode="numeric" placeholder="—"></div>
         <div class="ef"><label for="e-kospi">코스피</label><input id="e-kospi" inputmode="numeric" placeholder="—"></div>
@@ -363,11 +364,11 @@
   }
 
   const GATE = {
-    samsung:"SAMSUNG_USDT", hynix:"SKHYNIX_USDT", kodex200:"KODEX200_USDT",
+    samsung:"SAMSUNG_USDT", hynix:"SKHYNIX_USDT", samsungem:"SAMSUNGEM_USDT", kodex200:"KODEX200_USDT",
     nq:"NAS100_USDT", es:"SPX500_USDT", vix:"VIX_USDT", wti:"CL_USDT", brent:"BZ_USDT"
   };
   const BITGET = {
-    samsung:"SAMSUNGUSDT", hynix:"SKHYNIXUSDT", dxy:"DXYUSDT", wti:"CLUSDT", brent:"BZUSDT"
+    samsung:"SAMSUNGUSDT", hynix:"SKHYNIXUSDT", samsungem:"SAMSUNGEMUSDT", dxy:"DXYUSDT", wti:"CLUSDT", brent:"BZUSDT"
   };
 
   async function gateOne(sym){
@@ -419,7 +420,7 @@
     return out;
   }
 
-  const BINANCE_SYMS = {samsung:"SAMSUNGUSDT", hynix:"SKHYNIXUSDT", kodex200:"KODEX200USDT"};
+  const BINANCE_SYMS = {samsung:"SAMSUNGUSDT", hynix:"SKHYNIXUSDT", samsungem:"SAMSUNGEMUSDT", kodex200:"KODEX200USDT"};
   let binFail = 0;
   async function binanceMany(){
     // 브라우저에서 열리면 최우선. 지역 제한(451)·차단이면 응답이 없어 통째로 빈 값이 된다.
@@ -770,7 +771,8 @@
 
   /* ---------------------------------------------------------- editor */
   const FIELDS = [
-    ["samsung","e-samsung","pairs"], ["hynix","e-hynix","pairs"], ["kodex200","e-kodex200","pairs"],
+    ["samsung","e-samsung","pairs"], ["hynix","e-hynix","pairs"],
+    ["samsungem","e-samsungem","pairs"], ["kodex200","e-kodex200","pairs"],
     ["kospi200","e-kospi200","idx"], ["kospi","e-kospi","idx"], ["kosdaq","e-kosdaq","idx"]
   ];
   function fillEditor(){
@@ -821,7 +823,7 @@
     const btn = $("#refresh");
     btn.classList.add("busy");
     try{
-      const keys = ["samsung","hynix","kodex200"];
+      const keys = ["samsung","hynix","samsungem","kodex200"];
       // 바이낸스·게이트·CNBC·환율을 동시에 (서로 기다리지 않게)
       const settled = await Promise.allSettled([
         loadCnbc(), loadFx(), binanceMany(), gateMany(keys.concat(["wti","brent"]))
