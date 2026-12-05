@@ -841,6 +841,15 @@
         if(q.oi_usd==null){
           const oi = c.find(x=>x.oi_usd!=null);
           if(oi){ q.oi_usd = oi.oi_usd; q.oi_src = oi.source; }
+          else {
+            // 이번 조회에서 못 받았으면 직전 값·data.json 스냅샷으로 채운다
+            const prev = (perp[k] && perp[k].oi_usd!=null) ? perp[k]
+                       : ((S && S.perp_snapshot && S.perp_snapshot[k]) || null);
+            if(prev && prev.oi_usd!=null){
+              q.oi_usd = prev.oi_usd;
+              q.oi_src = prev.source ? String(prev.source).replace(".io","").toUpperCase() : null;
+            }
+          }
         }
         perp[k] = q;
       });
