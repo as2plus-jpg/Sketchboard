@@ -336,9 +336,11 @@
   };
 
   /* ---------------------------------------------------------- sources */
-  const CNBC_SYMS = [".KS200",".KS11",".KQ11","US10Y",".DXY",".VIX","@ND.1","@SP.1","@CL.1","@BZ.1"];
+  // KRW= 는 USD/KRW FX 현물 — 원/달러 1순위 환율로 같은 응답에서 함께 받는다
+  const CNBC_SYMS = [".KS200",".KS11",".KQ11","US10Y",".DXY",".VIX","@ND.1","@SP.1","@CL.1","@BZ.1","KRW="];
 
   async function loadCnbc(){
+    liveOk.fx = false; fx = null;      // 환율은 이번 조회 결과로 다시 채운다(요청이 실패하면 폴백으로 넘어간다)
     const url = "https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols="
       + encodeURIComponent(CNBC_SYMS.join("|"))
       + "&requestMethod=quickQuote&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1";
@@ -361,6 +363,20 @@
     });
     cnbc = out;
     liveOk.cnbc = Object.keys(out).length > 0;
+
+    // 원/달러 1순위: 같은 응답의 KRW= (USD/KRW 현물). 값이 오면 manana.kr·open.er-api 는 부르지 않는다.
+    const krwRow = rows.find(r=>r && r.symbol==="KRW=");
+    const krwRate = krwRow ? num(krwRow.last) : null;
+    if(krwRate){
+      // change_pct 가 "UNCH"(보합)면 숫자가 아니라 0%로 읽는다
+      let pct = num(krwRow.change_pct);
+      if(pct==null && /unch/i.test(String(krwRow.change_pct||""))) pct = 0;
+      fx = {
+        rate: krwRate, source: "CNBC", time: krwRow.last_time || null,
+        prev: (S&&S.fx&&S.fx.prev_close)||null, chg_pct: pct, live: true
+      };
+      liveOk.fx = true;
+    }
   }
 
   const GATE = {
@@ -449,7 +465,9 @@
     return out;
   }
 
-  async function loadFx(){
+  // 환율 폴백 — CNBC KRW= 가 이번 조회에서 없을 때만 부른다
+  async function loadFxFallback(){
+    liveOk.fx = false;
     // manana.kr: CORS 허용, USD/KRW 최근 고시(1시간 간격)
     try{
       const d = await j("https://api.manana.kr/exchange/rate.json?name=USD", 6000);
@@ -457,7 +475,7 @@
       const hit = arr.find(x=>x && x.name==="USDKRW=X") || arr.find(x=>x && x.name==="KRW=X");
       const rate = hit ? num(hit.rate) : null;
       if(rate){
-        fx = { rate: rate, source: "manana", time: hit.date, prev: (S&&S.fx&&S.fx.prev_close)||null };
+        fx = { rate: rate, source: "manana", time: hit.date, prev: (S&&S.fx&&S.fx.prev_close)||null, chg_pct: null };
         liveOk.fx = true;
         return;
       }
@@ -466,7 +484,7 @@
       const d = await j("https://open.er-api.com/v6/latest/USD", 6000);
       const rate = num((((d||{}).rates)||{}).KRW);
       if(rate){
-        fx = { rate: rate, source: "open.er-api", time: d.time_last_update_utc, prev: (S&&S.fx&&S.fx.prev_close)||null };
+        fx = { rate: rate, source: "open.er-api", time: d.time_last_update_utc, prev: (S&&S.fx&&S.fx.prev_close)||null, chg_pct: null };
         liveOk.fx = true;
         return;
       }
@@ -488,6 +506,18 @@
   }
 
   function baseFx(){ return fx ? fx.rate : ((S&&S.fx&&S.fx.prev_close)||null); }
+
+  // 전일 대비 — 출처가 준 change_pct(CNBC)를 먼저 쓰고, 없으면 data.json 전일 종가로 계산
+  function fxChange(){
+    if(!fx || fx.rate==null) return null;
+    if(fx.chg_pct!=null && !isNaN(fx.chg_pct)) return fx.chg_pct;
+    return (fx.prev && fx.rate) ? (fx.rate - fx.prev)/fx.prev*100 : null;
+  }
+  function fxTimeText(){
+    if(!fx || !fx.time) return "";
+    if(fx.source==="CNBC") return " " + md(fx.time) + " " + hhmm(fx.time) + " KST";
+    return " " + String(fx.time).slice(0,16);
+  }
 
   function krxPrice(id){
     const m = manual.pairs && manual.pairs[id];
@@ -529,7 +559,7 @@
   function renderStrip(){
     const s = $("#strip"); s.innerHTML = "";
     const rate = baseFx();
-    const chg = (fx && fx.prev && rate) ? (rate - fx.prev)/fx.prev*100 : null;
+    const chg = fxChange();
     s.appendChild(el("span",null,`<b>${rate ? "₩"+nf(rate,2) : "—"}</b> 원/달러` +
       (chg!=null?` <span class="${cls(chg)}">${signed(chg)}%</span>`:"")));
     s.appendChild(el("span","dot"));
@@ -703,9 +733,9 @@
     }
 
     // 원/달러
-    const chg = (fx && fx.prev && fx.rate) ? (fx.rate-fx.prev)/fx.prev*100 : null;
+    const chg = fxChange();
     box.appendChild(tile("원/달러", nf(rate,2), chg, pctText(chg), "",
-      fx ? `${fx.source}${fx.time?" "+String(fx.time).slice(0,16):""}${fx.static?" (정적)":""}` : "조회 안 됨"));
+      fx ? `${fx.source}${fxTimeText()}${fx.static?" (정적)":""}` : "조회 안 됨"));
 
     // 달려 인덱스
     const dxy = cnbc[".DXY"], dxyB = perp.dxy;
@@ -755,7 +785,7 @@
     const f = $("#foot");
     const gen = S && S.generated ? S.generated : null;
     const parts = [];
-    parts.push(`<div><b>출처</b> 퍼페추얼 Gate.io → Bitget → Binance(열리는 브라우저에서만) · 선물·지수·10년물·달러인덱스·VIX CNBC · 원/달러 manana.kr · KRX 개별 종가·NXT 네이버 증권(data.json)</div>`);
+    parts.push(`<div><b>출처</b> 퍼페추얼 Gate.io → Bitget → Binance(열리는 브라우저에서만) · 선물·지수·10년물·달러인덱스·VIX CNBC · 원/달러 CNBC KRW=(USD/KRW, 실패 시 manana.kr → open.er-api) · KRX 개별 종가·NXT 네이버 증권(data.json)</div>`);
     parts.push(`<div><b>주의</b> 괴리율은 퍼페추얼 가격 × 원/달러 ÷ KRX 종가로 계산한 참고값입니다. KRX 개별 종가는 브라우저에서 증권사 API를 직접 부를 수 없어(CORS 차단) <b>data.json</b> 값이고, 05번에서 직접 넣은 값이 있으면 그것을 씁니다. 장중에는 종가 기준이라 괴리가 실제보다 크게 보입니다.</div>`);
     parts.push(`<div><b>색</b> 상승 빨강 · 하락 파랑 (한국식). 숫자는 JetBrains Mono.</div>`);
     if(gen) parts.push(`<div><b>data.json</b> ${esc(String(gen).replace("T"," ").slice(0,16))} 생성 · GitHub Pages 정적 배포</div>`);
@@ -764,7 +794,7 @@
     if(liveOk.gate) live.push("Gate.io");
     if(liveOk.bitget) live.push("Bitget");
     if(liveOk.cnbc) live.push("CNBC");
-    if(liveOk.fx) live.push("manana");
+    if(liveOk.fx && fx && fx.source && fx.source!=="CNBC") live.push(fx.source);
     parts.push(`<div>${live.length ? "지금 살아있는 조회: " + esc(live.join(", ")) : "실시간 조회 없음 — 내장 값만 표시"}</div>`);
     f.innerHTML = parts.join("");
   }
@@ -824,12 +854,14 @@
     btn.classList.add("busy");
     try{
       const keys = ["samsung","hynix","samsungem","kodex200"];
-      // 바이낸스·게이트·CNBC·환율을 동시에 (서로 기다리지 않게)
+      // 바이낸스·게이트·CNBC(원/달러 KRW= 포함)를 동시에 (서로 기다리지 않게)
       const settled = await Promise.allSettled([
-        loadCnbc(), loadFx(), binanceMany(), gateMany(keys.concat(["wti","brent"]))
+        loadCnbc(), binanceMany(), gateMany(keys.concat(["wti","brent"]))
       ]);
-      const bin = (settled[2] && settled[2].status==="fulfilled") ? settled[2].value : {};
-      const gate = (settled[3] && settled[3].status==="fulfilled") ? settled[3].value : {};
+      const bin = (settled[1] && settled[1].status==="fulfilled") ? settled[1].value : {};
+      const gate = (settled[2] && settled[2].status==="fulfilled") ? settled[2].value : {};
+      // CNBC KRW= 가 이번 조회에서 안 왔을 때만 manana.kr → open.er-api → data.json
+      if(!(fx && fx.live)){ try{ await loadFxFallback(); }catch(e){} }
 
       let bit = {};
       const need = keys.filter(k=>!bin[k] && !gate[k]);
