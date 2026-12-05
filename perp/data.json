@@ -1,0 +1,160 @@
+{
+ "generated": "2026-12-05T13:12:58+09:00",
+ "note": "KRX·NXT·지수는 네이버 증권, 미 10년물은 미 재무부 일별 고시. 브라우저에서 직접 못 불러와 이 파일로 공급한다.",
+ "pairs": [
+  {
+   "id": "samsung",
+   "name": "삼성전자",
+   "code": "005930",
+   "krx": {
+    "price": 190900.0,
+    "change_pct": -5.02,
+    "time": "2026-12-04T20:00:00+09:00"
+   },
+   "nxt": {
+    "price": 190900.0,
+    "change_pct": -5.02,
+    "time": "2026-12-04T20:00:00.000000+09:00"
+   }
+  },
+  {
+   "id": "hynix",
+   "name": "SK하이닉스",
+   "code": "000660",
+   "krx": {
+    "price": 1268000.0,
+    "change_pct": -5.16,
+    "time": "2026-12-04T20:00:00+09:00"
+   },
+   "nxt": {
+    "price": 1268000.0,
+    "change_pct": -5.16,
+    "time": "2026-12-04T20:00:00.000000+09:00"
+   }
+  },
+  {
+   "id": "kodex200",
+   "name": "KODEX 200",
+   "code": "069500",
+   "krx": {
+    "price": 82330.0,
+    "change_pct": -5.26,
+    "time": "2026-12-04T15:30:00+09:00"
+   },
+   "nxt": null
+  }
+ ],
+ "kr_index": [
+  {
+   "id": "kospi200",
+   "label": "코스피200",
+   "code": "KPI200",
+   "value": 812.65,
+   "change_pct": -5.26,
+   "market_time": "2026-12-04T20:15:00+09:00"
+  },
+  {
+   "id": "kospi",
+   "label": "코스피",
+   "code": "KOSPI",
+   "value": 5241.55,
+   "change_pct": -5.01,
+   "market_time": "2026-12-04T20:15:00+09:00"
+  },
+  {
+   "id": "kosdaq",
+   "label": "코스닥",
+   "code": "KOSDAQ",
+   "value": 711.39,
+   "change_pct": -5.92,
+   "market_time": "2026-12-04T20:15:00+09:00"
+  }
+ ],
+ "fx": {
+  "prev_close": 1319.5,
+  "prev_date": "2026-12-04",
+  "prev2_close": 1321.0
+ },
+ "rates": {
+  "us10y": {
+   "value": 5.08,
+   "date": "12/03/2026",
+   "prev": 5.07,
+   "bp": 1.0
+  }
+ },
+ "perp_snapshot": {
+  "samsung": {
+   "usd": 145.3,
+   "source": "Gate.io",
+   "funding_pct": 0.00041999999999999996,
+   "change24h_pct": -1.5,
+   "vol24_usd": 37134954.0,
+   "oi_usd": 4904403.892,
+   "ts": "2026-12-05T13:12:58.161136+09:00"
+  },
+  "hynix": {
+   "usd": 963.82,
+   "source": "Gate.io",
+   "funding_pct": 0.0007700000000000001,
+   "change24h_pct": -1.14,
+   "vol24_usd": 103032978.0,
+   "oi_usd": 75671435.84,
+   "ts": "2026-12-05T13:12:58.173315+09:00"
+  },
+  "kodex200": {
+   "usd": 63.11,
+   "source": "Gate.io",
+   "funding_pct": 0,
+   "change24h_pct": -0.77,
+   "vol24_usd": 28705.0,
+   "oi_usd": 32236.588,
+   "ts": "2026-12-05T13:12:58.169285+09:00"
+  },
+  "nq": {
+   "usd": 26864.0,
+   "source": "Gate.io",
+   "funding_pct": -0.02,
+   "change24h_pct": -1.02,
+   "vol24_usd": 2898345.0,
+   "oi_usd": 1733254.5344,
+   "ts": "2026-12-05T13:12:58.149092+09:00"
+  },
+  "es": {
+   "usd": 7295.71,
+   "source": "Gate.io",
+   "funding_pct": 0,
+   "change24h_pct": -0.71,
+   "vol24_usd": 338171.0,
+   "oi_usd": 872902.5186600001,
+   "ts": "2026-12-05T13:12:58.155631+09:00"
+  },
+  "vix": {
+   "usd": 18.346,
+   "source": "Gate.io",
+   "funding_pct": 0.01,
+   "change24h_pct": 0.0,
+   "vol24_usd": 0.0,
+   "oi_usd": 0.0,
+   "ts": "2026-12-05T13:12:58.148440+09:00"
+  },
+  "wti": {
+   "usd": 82.79,
+   "source": "Gate.io",
+   "funding_pct": 0,
+   "change24h_pct": -1.11,
+   "vol24_usd": 30969290.0,
+   "oi_usd": 73766595.3708,
+   "ts": "2026-12-05T13:12:58.174364+09:00"
+  },
+  "brent": {
+   "usd": 91.19,
+   "source": "Gate.io",
+   "funding_pct": 0,
+   "change24h_pct": -1.03,
+   "vol24_usd": 138858513.0,
+   "oi_usd": 7923347.724599999,
+   "ts": "2026-12-05T13:12:58.167892+09:00"
+  }
+ }
+}
