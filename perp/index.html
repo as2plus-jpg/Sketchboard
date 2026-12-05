@@ -108,8 +108,8 @@
   .gapbase{font-size:11px;color:var(--muted)}
   .meter{position:relative;height:20px;margin-top:6px;border-radius:4px;background:var(--track);overflow:hidden}
   .meter .half{position:absolute;top:0;bottom:0;width:50%}
-  .meter .half.pos{right:0;background:color-mix(in srgb,var(--up) 14%,transparent)}
-  .meter .half.neg{left:0;background:color-mix(in srgb,var(--dn) 14%,transparent)}
+  .meter .half.pos{right:0;background:color-mix(in srgb,var(--up) 16%,var(--track))}
+  .meter .half.neg{left:0;background:color-mix(in srgb,var(--dn) 16%,var(--track))}
   .meter .zero{position:absolute;left:50%;top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--ink) 35%,transparent)}
   .meter .needle{position:absolute;top:2px;bottom:2px;width:3px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}
   .meter .scale{position:absolute;left:0;right:0;bottom:1px;display:flex;justify-content:space-between;padding:0 4px;font-family:var(--mono);font-size:8px;color:var(--muted);opacity:.7}
@@ -775,7 +775,9 @@
     const tag = $("#editTag");
     const on = (manual.pairs && Object.keys(manual.pairs).length) || (manual.idx && Object.keys(manual.idx).length);
     tag.textContent = on ? "수동 적용 중" : "";
-    $("#eState").textContent = manual.ts ? ("저장 " + new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Seoul"}) .format(new Date(manual.ts)) + " KST") : "";
+    $("#eState").textContent = manual.ts
+      ? ("저장 " + new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(manual.ts)))
+      : "";
   }
   function saveEditor(){
     const pairs = {}, idx = {};
