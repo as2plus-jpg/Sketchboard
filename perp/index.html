@@ -475,6 +475,17 @@
   }
 
   /* ---------------------------------------------------------- compose */
+  function expectedSessionDate(){
+    // 마지막으로 종가가 나와 있어야 하는 정규장 날짜 (KST, YYYY-MM-DD)
+    const p = new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false,weekday:"short"}).formatToParts(new Date());
+    const o = {}; p.forEach(x=>{ o[x.type]=x.value; });
+    const hh = Number(o.hour)%24, mm = Number(o.minute);
+    const dt = new Date(Date.UTC(Number(o.year), Number(o.month)-1, Number(o.day)));
+    if(o.weekday==="Sat" || o.weekday==="Sun" || (hh*60+mm) < 930) dt.setUTCDate(dt.getUTCDate()-1);
+    while(dt.getUTCDay()===0 || dt.getUTCDay()===6) dt.setUTCDate(dt.getUTCDate()-1);
+    return dt.toISOString().slice(0,10);
+  }
+
   function baseFx(){ return fx ? fx.rate : ((S&&S.fx&&S.fx.prev_close)||null); }
 
   function krxPrice(id){
@@ -540,14 +551,13 @@
       st.textContent = fails.join("·") + " 실시간 조회가 막혀 내장 값으로 표시합니다. 새로고침을 눌러보세요.";
     } else { st.className = "stale"; st.textContent = ""; }
 
-    // data.json 신선도 배너
+    // data.json 신선도 배너 — 마지막 정규장 종가가 빠졌을 때만
     const bn = $("#banner");
-    const gen = S && S.generated ? new Date(S.generated) : null;
-    const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul"}).format(new Date());
-    const genDay = gen ? new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul"}).format(gen) : null;
-    if(S && genDay && genDay !== today){
+    const dataDate = (S && S.pairs && S.pairs[0] && S.pairs[0].krx && S.pairs[0].krx.time) ? String(S.pairs[0].krx.time).slice(0,10) : null;
+    const exp = expectedSessionDate();
+    if(dataDate && exp && dataDate < exp){
       bn.className = "banner on";
-      bn.innerHTML = `개별 종목 KRX 값은 <b>${esc(md(S.generated))} 기준</b>입니다. 코스피200·코스피·코스닥은 실시간으로 받아오지만 삼성전자·SK하이닉스·KODEX 200 종가는 자동 갱신되지 않습니다 — 종가가 바뀌었으면 <a href="#editor" style="color:var(--accent)">05 · 값 직접 입력</a>에서 넣어 주세요.`;
+      bn.innerHTML = `KRX 개별 종목 값이 <b>${esc(md(dataDate))} 종가</b>입니다 — ${esc(md(exp))} 정규장 종가가 반영되지 않았습니다. 종가가 바뀌었으면 <a href="#editor" style="color:var(--accent)">05 · 값 직접 입력</a>에서 넣어 주세요. (지수·선물·퍼페추얼은 실시간)`;
     } else bn.className = "banner";
   }
 
