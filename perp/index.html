@@ -896,7 +896,14 @@
     fillEditor(); render();
   });
 
-  if(location.hash === "#editor"){ const e = $("#editor"); if(e) e.open = true; }
+  function openEditorIfAsked(){
+    if(location.hash === "#editor"){
+      const e = $("#editor");
+      if(e){ e.open = true; e.scrollIntoView({behavior:"smooth", block:"center"}); }
+    }
+  }
+  window.addEventListener("hashchange", openEditorIfAsked);
+  openEditorIfAsked();
 })();
 </script>
 </body>
