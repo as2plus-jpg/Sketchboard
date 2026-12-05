@@ -404,52 +404,48 @@
     };
   }
 
-  async function loadGate(keys){
-    const jobs = keys.map(k=> gateOne(GATE[k]).then(v=>[k,v]).catch(()=>[k,null]));
-    const res = await Promise.all(jobs);
-    let any = false;
-    res.forEach(([k,v])=>{ if(v){ perp[k] = v; any = true; } });
-    liveOk.gate = any;
+  async function gateMany(keys){
+    const out = {};
+    await Promise.all(keys.filter(k=>GATE[k]).map(async k=>{
+      try{ const v = await gateOne(GATE[k]); if(v) out[k]=v; }catch(e){}
+    }));
+    return out;
   }
-  async function loadBitget(keys){
-    const jobs = keys.filter(k=>BITGET[k]).map(k=> bitgetOne(BITGET[k]).then(v=>[k,v]).catch(()=>[k,null]));
-    const res = await Promise.all(jobs);
-    let any = false;
-    res.forEach(([k,v])=>{ if(v && !(perp[k] && perp[k].live && !perp[k].dead)) { perp[k] = v; any = true; } });
-    liveOk.bitget = any;
+  async function bitgetMany(keys){
+    const out = {};
+    await Promise.all(keys.filter(k=>BITGET[k]).map(async k=>{
+      try{ const v = await bitgetOne(BITGET[k]); if(v) out[k]=v; }catch(e){}
+    }));
+    return out;
   }
 
-  let binanceTries = 0;
-  async function loadBinance(){
-    // 사용자 브라우저에서 열리면 최우선(바이낸스). 두 번 실패하면 이 세션에서는 포기.
-    if(binanceTries >= 2) return;
-    try{
-      const t24 = await j("https://fapi.binance.com/fapi/v1/ticker/24hr", 2600);
-      if(!Array.isArray(t24)) throw new Error("bad");
-      const prem = await j("https://fapi.binance.com/fapi/v1/premiumIndex", 2600);
-      const by = {}; t24.forEach(x=>{ if(x && x.symbol) by[x.symbol]=x; });
-      const pby = {}; (Array.isArray(prem)?prem:[]).forEach(x=>{ if(x && x.symbol) pby[x.symbol]=x; });
-      const map = {samsung:"SAMSUNGUSDT", hynix:"SKHYNIXUSDT", kodex200:"KODEX200USDT"};
-      let any = false;
-      Object.keys(map).forEach(k=>{
-        const t = by[map[k]]; if(!t) return;
-        const p = pby[map[k]] || {};
+  const BINANCE_SYMS = {samsung:"SAMSUNGUSDT", hynix:"SKHYNIXUSDT", kodex200:"KODEX200USDT"};
+  let binFail = 0;
+  async function binanceMany(){
+    // 브라우저에서 열리면 최우선. 지역 제한(451)·차단이면 응답이 없어 통째로 빈 값이 된다.
+    if(binFail >= 2) return {};   // 두 번 막히면 이 화면을 켜둔 동안은 재시도하지 않는다
+    const out = {};
+    await Promise.all(Object.keys(BINANCE_SYMS).map(async k=>{
+      const sym = BINANCE_SYMS[k];
+      try{
+        const [t, p] = await Promise.all([
+          j("https://fapi.binance.com/fapi/v1/ticker/24hr?symbol="+sym, 4500),
+          j("https://fapi.binance.com/fapi/v1/premiumIndex?symbol="+sym, 4500).catch(()=>null)
+        ]);
+        if(!t || t.symbol!==sym) return;
         const last = num(t.lastPrice); if(last==null) return;
-        perp[k] = {
+        out[k] = {
           usd: last, source: "BINANCE", live: true,
-          funding_pct: (num(p.lastFundingRate)||0)*100,
+          funding_pct: p ? (num(p.lastFundingRate)||0)*100 : null,
           change24h_pct: num(t.priceChangePercent),
           vol24_usd: num(t.quoteVolume),
           oi_usd: null,
           dead: (num(t.quoteVolume)||0)===0
         };
-        any = true;
-      });
-      liveOk.binance = any;
-      binanceTries = 2;
-    }catch(e){
-      binanceTries++;
-    }
+      }catch(e){}
+    }));
+    if(!Object.keys(out).length) binFail++;
+    return out;
   }
 
   async function loadFx(){
@@ -542,7 +538,7 @@
     if(fails.length){
       st.className = "stale on";
       st.textContent = fails.join("·") + " 실시간 조회가 막혀 내장 값으로 표시합니다. 새로고침을 눌러보세요.";
-    } else st.className = "stale";
+    } else { st.className = "stale"; st.textContent = ""; }
 
     // data.json 신선도 배너
     const bn = $("#banner");
@@ -615,7 +611,7 @@
       const nx = p.nxt;
       row("NXT 애프터", nx && nx.price!=null ? nf(nx.price) : (p.code==="069500" ? "미거래" : "—"), nx?cls(nx.change_pct):"");
       row("펀딩비", pp && pp.funding_pct!=null ? signed(pp.funding_pct,4)+"%" : "—", pp?cls(pp.funding_pct):"");
-      row("미결제약정", pp ? big(pp.oi_usd) : "—");
+      row("미결제약정", pp ? big(pp.oi_usd) : "—", "", pp && pp.oi_src && pp.oi_src!==pp.source ? pp.oi_src : "");
       row("24h 거래대금", pp ? big(pp.vol24_usd) : "—");
       row("퍼페추얼 24h", pp && pp.change24h_pct!=null ? signed(pp.change24h_pct)+"%" : "—", pp?cls(pp.change24h_pct):"");
       c.appendChild(dl);
@@ -700,7 +696,7 @@
     box.appendChild(tile("원/달러", nf(rate,2), chg, pctText(chg), "",
       fx ? `${fx.source}${fx.time?" "+String(fx.time).slice(0,16):""}${fx.static?" (정적)":""}` : "조회 안 됨"));
 
-    // 달러 인덱스
+    // 달려 인덱스
     const dxy = cnbc[".DXY"], dxyB = perp.dxy;
     box.appendChild(tile("달러 인덱스",
       dxy ? nf(dxy.last,3) : (dxyB?nf(dxyB.usd,3):"—"),
@@ -813,27 +809,47 @@
     const btn = $("#refresh");
     btn.classList.add("busy");
     try{
-      await Promise.allSettled([
-        loadCnbc(),
-        loadGate(["samsung","hynix","kodex200"]),
-        loadFx()
+      const keys = ["samsung","hynix","kodex200"];
+      // 바이낸스·게이트·CNBC·환율을 동시에 (서로 기다리지 않게)
+      const settled = await Promise.allSettled([
+        loadCnbc(), loadFx(), binanceMany(), gateMany(keys.concat(["wti","brent"]))
       ]);
-      // 게이트가 비면 비트겟으로 보완
-      const missing = ["samsung","hynix","kodex200"].filter(k=>!perp[k] || !perp[k].live || perp[k].dead);
-      if(missing.length) await loadBitget(missing).catch(()=>{});
-      // 나스닥/에스앤피/VIX 대체용 퍼페추얼은 CNBC 가 빠졌을 때만
-      if(!cnbc["@ND.1"] || !cnbc["@SP.1"] || !cnbc[".VIX"]){
-        const need = [];
-        if(!cnbc["@ND.1"]) need.push("nq");
-        if(!cnbc["@SP.1"]) need.push("es");
-        if(!cnbc[".VIX"]) need.push("vix");
-        if(need.length) await loadGate(need).catch(()=>{});
-        if(!cnbc[".DXY"]) await loadBitget(["dxy"]).catch(()=>{});
-      }
-      if(!perp.wti || !perp.brent) await loadGate(["wti","brent"]).catch(()=>{});
+      const bin = (settled[2] && settled[2].status==="fulfilled") ? settled[2].value : {};
+      const gate = (settled[3] && settled[3].status==="fulfilled") ? settled[3].value : {};
+
+      let bit = {};
+      const need = keys.filter(k=>!bin[k] && !gate[k]);
+      if(need.length){ try{ bit = await bitgetMany(need); }catch(e){} }
+
+      // 우선순위: 바이낸스 > 게이트 > 비트겟. 미결제약정은 있는 쪽에서 채운다.
+      keys.forEach(k=>{
+        const c = [bin[k], gate[k], bit[k]].filter(Boolean);
+        if(!c.length){ if(perp[k]) perp[k] = Object.assign({}, perp[k], {live:false}); return; }
+        const q = Object.assign({}, c[0]);
+        if(q.oi_usd==null){
+          const oi = c.find(x=>x.oi_usd!=null);
+          if(oi){ q.oi_usd = oi.oi_usd; q.oi_src = oi.source; }
+        }
+        perp[k] = q;
+      });
+      ["wti","brent"].forEach(k=>{
+        if(gate[k]) perp[k] = gate[k];
+        else if(perp[k]) perp[k] = Object.assign({}, perp[k], {live:false});
+      });
+      liveOk.binance = Object.keys(bin).length>0;
+      liveOk.gate = Object.keys(gate).length>0;
+      liveOk.bitget = Object.keys(bit).length>0;
+
+      // CNBC 가 빠진 지표만 퍼페추얼로 대체
+      const needG = [];
+      if(!cnbc["@ND.1"]) needG.push("nq");
+      if(!cnbc["@SP.1"]) needG.push("es");
+      if(!cnbc[".VIX"]) needG.push("vix");
+      if(needG.length){ try{ const g2 = await gateMany(needG); Object.keys(g2).forEach(k=>{ perp[k]=g2[k]; }); }catch(e){} }
+      if(!cnbc[".DXY"]){ try{ const b2 = await bitgetMany(["dxy"]); Object.keys(b2).forEach(k=>{ perp[k]=b2[k]; }); }catch(e){} }
+
       lastFetch = new Date();
       render();
-      loadBinance().then(()=>{ if(liveOk.binance) render(); }).catch(()=>{});
     } finally {
       btn.classList.remove("busy");
     }
