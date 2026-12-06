@@ -1,0 +1,2 @@
+# global/ 스냅샷 수집에 필요한 외부 패키지 (Flask 불필요 — scripts/board_data.py 는 라우트 없는 수집 모듈)
+requests==2.32.3
