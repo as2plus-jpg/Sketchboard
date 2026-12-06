@@ -1,0 +1,50 @@
+name: refresh-global
+
+# 퍼페추얼 × 글로벌 정적 보드(global/)의 스냅샷을 갱신한다.
+#   - data.json       : 15분마다
+#   - detail/*.json   : 1시간에 한 번만 (scripts/refresh_global.py 가 판단)
+# 커밋이 곧 Pages 재빌드라 하루 최대 96회 빌드된다. [skip ci] 는 Pages 빌드를 막지 못해 쓰지 않는다.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-global
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install deps
+        run: pip install -r scripts/requirements.txt
+
+      - name: Collect snapshot
+        run: python scripts/refresh_global.py
+
+      - name: Commit & push if changed
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add global scripts/state.json
+          if git diff --cached --quiet; then
+            echo "변경 없음 — 커밋 생략"
+          else
+            git commit -m "chore(global): 시황 스냅샷 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')"
+            git push
+          fi
