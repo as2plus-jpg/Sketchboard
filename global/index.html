@@ -1200,7 +1200,7 @@
 
   function renderLiveBar(){
     const bar=$("#livebar"); if(!bar) return;
-    const ids=Object.keys(LIVE);
+    const ids=Object.keys(LIVE_SRC).filter(k=>LIVE[k]);
     const suf=$("#snapSuffix");
     if(!ids.length){
       bar.className="livebar off";
@@ -1215,7 +1215,7 @@
     const t=document.createElement("span"); t.className="t";
     t.textContent="실시간 "+names.join(" · ");
     const s=document.createElement("span"); s.className="s";
-    s.textContent="· "+hhmmTs(lastTs)+" 조회 · 나머지 카드는 스냅샷";
+    s.textContent=" · "+hhmmTs(lastTs)+" 조회 · 나머지 카드는 스냅샷";
     bar.append(dot,t,s);
     if(suf) suf.textContent=" · 일부 카드는 실시간";
   }
