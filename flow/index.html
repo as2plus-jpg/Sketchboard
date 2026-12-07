@@ -310,7 +310,15 @@
   /* ---------------- state helpers ---------------- */
   function phase(){
     if (!S.snap) return {code:'', label:'불러오는 중'};
-    return (S.snap.phases || {})[S.market+':'+S.trade] || {code:'', label:'상태 미확인'};
+    var p = (S.snap.phases || {})[S.market+':'+S.trade] || {code:'', label:'상태 미확인'};
+    // 스냅샷이 지난 날 것이면(주말·워크플로 중지) 그 날의 장중 표기를 그대로 쓰지 않는다
+    if (S.snap.today && S.snap.today !== kstToday()) return {code:'closed', label:'직전 거래일 확정'};
+    return p;
+  }
+  function kstToday(){
+    var t = new Date();
+    var k = new Date(t.getTime() + (9 * 60 + t.getTimezoneOffset()) * 60000);
+    return '' + k.getFullYear() + ('0' + (k.getMonth()+1)).slice(-2) + ('0' + k.getDate()).slice(-2);
   }
   function mergedDays(){
     if (!S.snap) return [];
