@@ -435,7 +435,7 @@
     var el = $('asofLine'); if (!el) return;
     var s = S.snap, h = '데이터 기준 <b>' + (s && s.snapshot_asof ? esc(isoLabel(s.snapshot_asof)) : '—') + '</b>';
     h += ' · GitHub Actions 주기 갱신(장중 15분)';
-    if (s && s.snapshot_asof){
+    if (s && s.snapshot_asof && phase().code === 'open'){
       var age = (Date.now() - Date.parse(s.snapshot_asof)) / 60000;
       if (isFinite(age) && age > 40) h += ' <span class="stale">· ' + Math.round(age) + '분 지나 값일 수 있음</span>';
     }
