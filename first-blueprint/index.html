@@ -1,0 +1,3287 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>First Blueprint</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --fill-hover: #E9EBEF;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --line: rgba(17, 18, 20, 0.12);
+    --canvas-dot: rgba(17, 18, 20, 0.08);
+    --shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+
+    --cat-root: #111214;
+    --cat-gdd: #2563EB;
+    --cat-scope: #D97706;
+    --cat-check: #059669;
+    --cat-media: #7C3AED;
+    --cat-ui: #DB2777;
+
+    --ok: #059669;
+    --warn: #D97706;
+    --danger: #DC2626;
+
+    --r-card: 20px;
+    --r-part: 12px;
+    --r-pill: 999px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgba(255, 255, 255, 0.07);
+      --fill-hover: rgba(255, 255, 255, 0.12);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --line: rgba(255, 255, 255, 0.14);
+      --canvas-dot: rgba(255, 255, 255, 0.09);
+      --shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+
+      --cat-root: #F4F5F7;
+      --cat-gdd: #60A5FA;
+      --cat-scope: #FBBF24;
+      --cat-check: #34D399;
+      --cat-media: #A78BFA;
+      --cat-ui: #F472B6;
+
+      --ok: #34D399;
+      --warn: #FBBF24;
+      --danger: #F87171;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, input, textarea, select {
+    font-family: inherit;
+    color: inherit;
+    appearance: none;
+    border: none;
+    background: none;
+    outline: none;
+  }
+
+  button {
+    cursor: pointer;
+    transition: transform 120ms ease-out, opacity 120ms ease-out, background 120ms ease-out;
+  }
+  button:active { transform: scale(0.97); }
+
+  .glyph {
+    width: 20px;
+    height: 20px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  /* App Shell */
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    background: var(--card);
+    z-index: 20;
+    flex-shrink: 0;
+  }
+
+  .project-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--r-part);
+    background: var(--fill);
+    font-size: 15px;
+    font-weight: 700;
+    max-width: 52vw;
+    min-width: 0;
+  }
+  .project-btn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .progress-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    white-space: nowrap;
+    padding: 0 4px;
+  }
+  .progress-bar-mini {
+    width: 38px;
+    height: 5px;
+    border-radius: var(--r-pill);
+    background: var(--fill);
+    overflow: hidden;
+    display: none;
+  }
+  .progress-bar-mini > i {
+    display: block;
+    height: 100%;
+    background: var(--ok);
+    border-radius: var(--r-pill);
+    transition: width 200ms ease-out;
+  }
+
+  .spacer { flex: 1; min-width: 4px; }
+
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--r-part);
+    background: var(--fill);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .icon-btn.primary {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .icon-btn.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+
+  .view-toggle {
+    display: flex;
+    background: var(--fill);
+    border-radius: var(--r-part);
+    padding: 3px;
+    flex-shrink: 0;
+  }
+  .view-toggle button {
+    min-height: 38px;
+    padding: 0 10px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .view-toggle button.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .hide-xs { display: none; }
+
+  /* Main Area */
+  .main {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    min-width: 0;
+    position: relative;
+  }
+
+  /* Mindmap Stage */
+  .stage {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+    background-color: var(--ground);
+    background-image: radial-gradient(var(--canvas-dot) 1.25px, transparent 1.25px);
+    background-size: 22px 22px;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .world {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    width: 3000px;
+    height: 2200px;
+  }
+
+  .edges {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 3000px;
+    height: 2200px;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .node {
+    position: absolute;
+    min-width: 175px;
+    max-width: 265px;
+    padding: 13px 16px;
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    cursor: grab;
+    touch-action: none;
+    transition: box-shadow 140ms ease-out, transform 140ms ease-out;
+  }
+  @media (prefers-color-scheme: dark) {
+    .node { box-shadow: 0 2px 14px rgba(0, 0, 0, 0.35); }
+  }
+  .node:active { cursor: grabbing; }
+  .node.selected {
+    box-shadow: 0 0 0 2.5px var(--key), 0 8px 24px rgba(0, 0, 0, 0.14);
+    z-index: 10;
+  }
+  .node.drop-target {
+    box-shadow: 0 0 0 3px var(--cat-media), 0 10px 28px rgba(124, 58, 237, 0.25) !important;
+    z-index: 12;
+  }
+  .drop-overlay {
+    position: fixed;
+    inset: 12px;
+    border-radius: 22px;
+    background: rgba(124, 58, 237, 0.12);
+    border: 2.5px dashed var(--cat-media);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 110;
+    pointer-events: none;
+    backdrop-filter: blur(2px);
+  }
+  .drop-overlay.show { display: flex; }
+  .drop-overlay-pill {
+    background: var(--card);
+    color: var(--text);
+    padding: 12px 20px;
+    border-radius: var(--r-pill);
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: var(--shadow);
+  }
+  .node.is-root {
+    min-width: 250px;
+    max-width: 310px;
+    padding: 16px 20px;
+    background: var(--key);
+    color: var(--on-key);
+    border-radius: 20px;
+  }
+  .node.is-stage {
+    min-width: 250px;
+    max-width: 300px;
+  }
+  .step-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: var(--r-pill);
+    font-size: 13px;
+    font-weight: 700;
+    color: #FFFFFF;
+    flex-shrink: 0;
+    letter-spacing: -0.01em;
+    margin-bottom: 6px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .step-pill { color: #111214; }
+  }
+  .node.is-root.selected {
+    box-shadow: 0 0 0 3px var(--cat-gdd), 0 10px 28px rgba(0, 0, 0, 0.2);
+  }
+  .node.is-root .node-meta,
+  .node.is-root .node-note {
+    color: rgba(255, 255, 255, 0.72);
+  }
+  @media (prefers-color-scheme: dark) {
+    .node.is-root .node-meta,
+    .node.is-root .node-note {
+      color: rgba(17, 18, 20, 0.68);
+    }
+  }
+
+  .node-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .cat-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-top: 5px;
+    flex-shrink: 0;
+  }
+  .node-title {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.32;
+    flex: 1;
+    min-width: 0;
+  }
+  .node.is-root .node-title {
+    font-size: 19px;
+  }
+  .node-note {
+    margin-top: 6px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--quiet);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .node-meta {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+    align-items: center;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 8px;
+    border-radius: var(--r-pill);
+    background: var(--fill);
+    color: var(--quiet);
+  }
+  .node.is-root .badge {
+    background: rgba(255, 255, 255, 0.16);
+    color: var(--on-key);
+  }
+  @media (prefers-color-scheme: dark) {
+    .node.is-root .badge {
+      background: rgba(17, 18, 20, 0.12);
+    }
+  }
+  .badge.done {
+    color: var(--ok);
+  }
+  .node-thumb-row {
+    display: flex;
+    gap: 4px;
+    margin-top: 7px;
+  }
+  .node-thumb {
+    width: 34px;
+    height: 26px;
+    object-fit: cover;
+    border-radius: 6px;
+    background: var(--fill);
+  }
+
+  /* Floating canvas controls */
+  .canvas-controls {
+    position: absolute;
+    left: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    display: flex;
+    gap: 6px;
+    z-index: 15;
+    flex-wrap: wrap;
+  }
+  .ctrl-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--r-pill);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .fab-add {
+    position: absolute;
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: var(--r-pill);
+    background: var(--key);
+    color: var(--on-key);
+    box-shadow: var(--shadow);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    z-index: 15;
+  }
+
+  /* Outline List View */
+  .outline {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px calc(90px + env(safe-area-inset-bottom));
+    display: none;
+    min-width: 0;
+  }
+  .outline.active { display: block; }
+  .stage.hidden { display: none; }
+
+  .outline-group {
+    background: var(--card);
+    border-radius: var(--r-card);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .outline-group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .outline-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: var(--r-part);
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+  }
+  .outline-row:active { background: var(--fill); transform: scale(0.99); }
+  .outline-row.selected { background: var(--fill); }
+  .outline-row-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .outline-row-title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .outline-row-sub {
+    font-size: 14px;
+    color: var(--quiet);
+    margin-top: 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Inspector (Bottom sheet on mobile, Side panel on wide screens) */
+  .inspector-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.32);
+    z-index: 40;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease-out;
+  }
+  .inspector-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .inspector {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 82vh;
+    background: var(--card);
+    border-radius: 24px 24px 0 0;
+    box-shadow: var(--shadow);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(104%);
+    transition: transform 200ms ease-out;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .inspector.open {
+    transform: translateY(0);
+  }
+
+  .sheet-grab {
+    width: 36px;
+    height: 4px;
+    border-radius: var(--r-pill);
+    background: var(--line);
+    margin: 10px auto 2px;
+    flex-shrink: 0;
+  }
+
+  .inspector-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px 10px;
+    flex-shrink: 0;
+  }
+  .inspector-head-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--quiet);
+    flex: 1;
+  }
+
+  .inspector-body {
+    overflow-y: auto;
+    padding: 0 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .field-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--quiet);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .input, .textarea, .select {
+    width: 100%;
+    background: var(--fill);
+    border-radius: var(--r-part);
+    padding: 12px 13px;
+    font-size: 16px;
+    color: var(--text);
+    line-height: 1.48;
+  }
+  .input:focus, .textarea:focus, .select:focus {
+    box-shadow: 0 0 0 2px var(--key);
+  }
+  .textarea {
+    min-height: 76px;
+    resize: vertical;
+  }
+
+  .cat-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cat-chip {
+    min-height: 40px;
+    padding: 0 13px;
+    border-radius: var(--r-pill);
+    background: var(--fill);
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--quiet);
+  }
+  .cat-chip.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+
+  /* Checklist */
+  .check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 4px 2px;
+  }
+  .check-box {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    border: 1.5px solid var(--quiet);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--on-key);
+    background: transparent;
+    transition: background 120ms ease-out, border-color 120ms ease-out;
+  }
+  .check-box.checked {
+    background: var(--key);
+    border-color: var(--key);
+  }
+  .check-text {
+    flex: 1;
+    font-size: 16px;
+    line-height: 1.4;
+    min-width: 0;
+  }
+  .check-text.checked {
+    color: var(--quiet);
+    text-decoration: line-through;
+  }
+  .mini-del {
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 10px;
+    color: var(--faint);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .mini-del:active { background: var(--fill); color: var(--danger); }
+
+  .add-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .add-row .input {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .btn-pill {
+    min-height: 44px;
+    padding: 0 15px;
+    border-radius: var(--r-part);
+    background: var(--fill);
+    font-size: 15px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .btn-pill.primary {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .btn-pill.danger {
+    color: var(--danger);
+  }
+
+  /* Media references */
+  .media-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .media-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: var(--r-part);
+    background: var(--fill);
+  }
+  .media-preview {
+    width: 48px;
+    height: 48px;
+    border-radius: 9px;
+    object-fit: cover;
+    background: var(--card);
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .media-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .media-title {
+    font-size: 15px;
+    font-weight: 700;
+    display: block;
+    color: var(--text);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  a.media-title {
+    color: var(--cat-gdd);
+  }
+  .media-sub {
+    font-size: 13px;
+    color: var(--quiet);
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .media-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .media-form {
+    background: var(--fill);
+    border-radius: var(--r-part);
+    padding: 10px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .media-form.open { display: flex; }
+  .media-form .input { background: var(--card); }
+
+  .hint-line {
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.48;
+  }
+  .glossary-item {
+    background: var(--fill);
+    border-radius: var(--r-part);
+    padding: 13px 14px;
+  }
+  .glossary-term {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .glossary-en {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+    margin-left: 6px;
+  }
+  .glossary-desc {
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.5;
+    margin-top: 5px;
+  }
+  .glossary-ex {
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.45;
+    margin-top: 4px;
+  }
+  .tip-box {
+    background: var(--fill);
+    border-radius: var(--r-part);
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tip-row {
+    font-size: 14px;
+    line-height: 1.48;
+    color: var(--quiet);
+  }
+  .tip-row b {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .action-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+  .action-row .btn-pill { flex: 1; min-width: 110px; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.42);
+    z-index: 80;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 480px;
+    max-height: 82vh;
+    background: var(--card);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    padding: 16px 18px 10px;
+    gap: 8px;
+  }
+  .modal-title {
+    font-size: 16px;
+    font-weight: 700;
+    flex: 1;
+  }
+  .modal-body {
+    padding: 0 18px 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .export-pre {
+    width: 100%;
+    min-height: 220px;
+    background: var(--fill);
+    border-radius: var(--r-part);
+    padding: 13px;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text);
+    white-space: pre-wrap;
+    resize: vertical;
+  }
+  .proj-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--r-part);
+    background: var(--fill);
+  }
+  .proj-item.active {
+    box-shadow: 0 0 0 2px var(--key);
+  }
+  .proj-item-main {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    min-height: 36px;
+  }
+  .proj-item-name { font-size: 14px; font-weight: 700; }
+  .proj-item-meta { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+
+  .lightbox-img {
+    max-width: 100%;
+    max-height: 70vh;
+    border-radius: var(--r-part);
+    object-fit: contain;
+    background: var(--ground);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(12px);
+    background: var(--key);
+    color: var(--on-key);
+    padding: 10px 16px;
+    border-radius: var(--r-pill);
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease-out, transform 150ms ease-out;
+    z-index: 120;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Wide screen layout (Tablet / PC) */
+  @media (min-width: 860px) {
+    .hide-xs { display: inline; }
+    .progress-bar-mini { display: inline-block; }
+    .inspector-backdrop { display: none !important; }
+    .sheet-grab { display: none; }
+    .inspector {
+      position: static;
+      width: 370px;
+      max-height: none;
+      border-radius: 0;
+      box-shadow: none;
+      border-left: 1px solid var(--line);
+      transform: none;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .inspector-head { padding-top: 14px; }
+    .fab-add { right: 18px; }
+    .toast { bottom: 28px; }
+  }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <defs>
+    <symbol id="glyph-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="glyph-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="glyph-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="glyph-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="glyph-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="glyph-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="glyph-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+    <symbol id="glyph-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></symbol>
+    <symbol id="glyph-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="glyph-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="glyph-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="glyph-rotate-ccw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
+    <symbol id="glyph-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    <symbol id="glyph-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+    <symbol id="glyph-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="glyph-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+    <symbol id="glyph-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="glyph-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+  <header class="topbar">
+    <button class="project-btn" id="btnProjects" type="button" aria-label="프로젝트 선택">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-grid"></use></svg>
+      <span id="projectTitle">오델로 RPG</span>
+      <svg class="glyph" style="width:16px;height:16px;color:var(--quiet)" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg>
+    </button>
+
+    <div class="progress-pill" title="체크리스트 완료율">
+      <span class="progress-bar-mini"><i id="progressBar" style="width:0%"></i></span>
+      <span id="progressText">0/0</span>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="view-toggle" role="tablist">
+      <button type="button" id="btnViewMap" class="active">
+        <svg class="glyph" style="width:17px;height:17px" aria-hidden="true"><use href="#glyph-target"></use></svg>
+        <span class="hide-xs">맵</span>
+      </button>
+      <button type="button" id="btnViewList">
+        <svg class="glyph" style="width:17px;height:17px" aria-hidden="true"><use href="#glyph-list"></use></svg>
+        <span class="hide-xs">목록</span>
+      </button>
+    </div>
+
+    <button class="icon-btn" id="btnAiVerify" type="button" aria-label="AI 교차 검증" title="AI 검수 · 교차 검증">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-check-circle"></use></svg>
+    </button>
+
+    <button class="icon-btn" id="btnGlossary" type="button" aria-label="용어 설명" title="기본 용어 설명">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-book"></use></svg>
+    </button>
+
+    <button class="icon-btn primary" id="btnExport" type="button" aria-label="AI 전달용 내보내기" title="AI 전달용 내보내기">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-share"></use></svg>
+    </button>
+  </header>
+
+  <main class="main">
+    <section class="stage" id="stage" aria-label="기획 마인드맵 캔버스">
+      <div class="world" id="world">
+        <svg class="edges" id="edges"></svg>
+      </div>
+
+      <div class="canvas-controls">
+        <button class="ctrl-btn" id="btnZoomOut" type="button" aria-label="축소">
+          <svg class="glyph" style="width:18px;height:18px" aria-hidden="true"><use href="#glyph-minus"></use></svg>
+        </button>
+        <button class="ctrl-btn" id="btnZoomIn" type="button" aria-label="확대">
+          <svg class="glyph" style="width:18px;height:18px" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+        </button>
+        <button class="ctrl-btn" id="btnFit" type="button" aria-label="화면 맞추기" title="화면 맞추기">
+          <svg class="glyph" style="width:18px;height:18px" aria-hidden="true"><use href="#glyph-eye"></use></svg>
+          <span class="hide-xs">맞추기</span>
+        </button>
+        <button class="ctrl-btn" id="btnAutoLayout" type="button" aria-label="자동 정렬" title="자동 정렬">
+          <svg class="glyph" style="width:18px;height:18px" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>
+          <span class="hide-xs">정렬</span>
+        </button>
+      </div>
+
+      <button class="fab-add" id="btnAddChild" type="button">
+        <svg class="glyph" style="width:18px;height:18px" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+        <span>가지 추가</span>
+      </button>
+    </section>
+
+    <section class="outline" id="outline" aria-label="기획 아웃라인 목록"></section>
+
+    <div class="inspector-backdrop" id="inspectorBackdrop"></div>
+    <aside class="inspector" id="inspector" aria-label="노드 상세 편집">
+      <div class="sheet-grab"></div>
+      <div class="inspector-head">
+        <div class="inspector-head-title" id="inspectorBreadcrumb">항목 편집</div>
+        <button class="icon-btn" id="btnCloseInspector" type="button" aria-label="닫기">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+        </button>
+      </div>
+      <div class="inspector-body" id="inspectorBody"></div>
+    </aside>
+  </main>
+</div>
+
+<!-- Projects Modal -->
+<div class="modal-backdrop" id="modalProjects">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">프로젝트</div>
+      <button class="icon-btn" data-close="modalProjects" type="button">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="projectList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div style="margin-top:6px;">
+        <div class="field-label" style="margin-bottom:6px;">새 프로젝트 템플릿</div>
+        <div class="cat-chips" id="templatePicker">
+          <button type="button" class="cat-chip active" data-tpl="game">게임 기획</button>
+          <button type="button" class="cat-chip" data-tpl="app">앱 기획</button>
+        </div>
+      </div>
+      <div id="genrePickerWrap" style="margin-top:2px;">
+        <div class="field-label" style="margin-bottom:6px;">장르별 체크리스트 (선택)</div>
+        <div class="cat-chips" id="genrePicker">
+          <button type="button" class="cat-chip active" data-genre="none">공통만</button>
+          <button type="button" class="cat-chip" data-genre="action">액션·전투</button>
+          <button type="button" class="cat-chip" data-genre="roguelike">로그라이크</button>
+          <button type="button" class="cat-chip" data-genre="strategy">턴제·전략</button>
+          <button type="button" class="cat-chip" data-genre="factory">공장·경영</button>
+          <button type="button" class="cat-chip" data-genre="mystery">추리·스토리</button>
+          <button type="button" class="cat-chip" data-genre="puzzle">퍼즐</button>
+        </div>
+      </div>
+      <div class="add-row" style="margin-top:4px;">
+        <input class="input" id="newProjectName" placeholder="새 프로젝트 이름 (예: 가계부 앱)">
+        <button class="btn-pill primary" id="btnCreateProject" type="button">추가</button>
+      </div>
+      <div class="action-row">
+        <button class="btn-pill" id="btnResetTemplate" type="button">게임 템플릿 열기</button>
+        <button class="btn-pill" id="btnResetAppTemplate" type="button">앱 템플릿 열기</button>
+        <button class="btn-pill" id="btnImportJson" type="button">JSON</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AI Checklist & Cross-Verify Modal -->
+<div class="modal-backdrop" id="modalAiVerify">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <div class="modal-title">AI 검수 · 교차 검증</div>
+      <button class="icon-btn" data-close="modalAiVerify" type="button">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="view-toggle" style="width:100%;">
+        <button type="button" id="aiTabCheck" class="active" style="flex:1;justify-content:center;">AI 담당 · 검수 체크</button>
+        <button type="button" id="aiTabCross" style="flex:1;justify-content:center;">교차 검증 프롬프트</button>
+      </div>
+
+      <div id="aiPaneCheck" style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+        <div class="hint-line">AI에게 맡길 기획·검수 항목을 눌러 체크하거나, 옆 버튼으로 질문 프롬프트를 바로 생성하세요.</div>
+        <div id="aiCheckList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+
+      <div id="aiPaneCross" style="display:none;flex-direction:column;gap:10px;margin-top:4px;">
+        <div class="hint-line">A 모델(예: ChatGPT/Codex)의 답변을 아래에 붙여 넣고 검증 관점을 고르면, B 모델(예: Claude/Gemini)에게 바로 던질 **비판적 교차 검증 프롬프트**를 만들어 줍니다.</div>
+        <div>
+          <div class="field-label">1. AI 1차 답변 붙여넣기</div>
+          <textarea class="textarea" id="aiFirstAnswer" placeholder="다른 AI가 준 기획안·분석·코드 제안 답변을 그대로 붙여 넣으세요." style="min-height:96px;"></textarea>
+        </div>
+        <div>
+          <div class="field-label">2. 검증 관점 선택</div>
+          <div class="cat-chips" id="verifyFocusChips">
+            <button type="button" class="cat-chip active" data-focus="all">전체 점검</button>
+            <button type="button" class="cat-chip" data-focus="loop">재미·핵심 루프</button>
+            <button type="button" class="cat-chip" data-focus="scope">과한 스코프</button>
+            <button type="button" class="cat-chip" data-focus="edge">빠진 예외·버그</button>
+            <button type="button" class="cat-chip" data-focus="tech">구현 난이도</button>
+          </div>
+        </div>
+        <button class="btn-pill primary" id="btnGenCrossPrompt" type="button">교차 검증 프롬프트 만들기</button>
+        <div>
+          <div class="field-label">3. 다른 AI에게 보낼 검증 프롬프트</div>
+          <textarea class="export-pre" id="aiCrossOutput" readonly style="min-height:145px;" placeholder="위 버튼을 누르면 현재 마인드맵 요약과 1차 답변을 합친 검증 프롬프트가 나옵니다."></textarea>
+        </div>
+        <div class="action-row">
+          <button class="btn-pill primary" id="btnCopyCrossPrompt" type="button">전체 선택 · 복사</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Glossary Modal -->
+<div class="modal-backdrop" id="modalGlossary">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">기본 용어 사전</div>
+      <button class="icon-btn" data-close="modalGlossary" type="button">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input class="input" id="glossarySearch" placeholder="용어 검색 (예: MVP, 그레이박스, 주스)">
+      <div id="glossaryList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Export Modal -->
+<div class="modal-backdrop" id="modalExport">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">내보내기 · AI 전달용</div>
+      <button class="icon-btn" data-close="modalExport" type="button">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="hint-line">Codex나 Claude에 바로 붙여 넣을 수 있는 마크다운이에요. 아래 텍스트를 길게 눌러 복사하거나 전체 선택 버튼을 누르세요.</div>
+      <textarea class="export-pre" id="exportText" readonly></textarea>
+      <div class="action-row">
+        <button class="btn-pill" id="btnDownloadJson" type="button">
+          <svg class="glyph" style="width:17px;height:17px" aria-hidden="true"><use href="#glyph-download"></use></svg>
+          JSON 저장
+        </button>
+        <button class="btn-pill primary" id="btnCopyMd" type="button">
+          <svg class="glyph" style="width:17px;height:17px" aria-hidden="true"><use href="#glyph-check"></use></svg>
+          마크다운 복사
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Image Preview Modal -->
+<div class="modal-backdrop" id="modalImage">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="imgModalTitle">이미지 미리보기</div>
+      <button class="icon-btn" data-close="modalImage" type="button">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="modal-body" style="align-items:center;">
+      <img class="lightbox-img" id="imgModalSrc" alt="">
+      <div class="hint-line" id="imgModalNote"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div class="modal-backdrop" id="modalConfirm">
+  <div class="modal" style="max-width:340px;">
+    <div class="modal-head">
+      <div class="modal-title" id="confirmTitle">삭제할까요?</div>
+    </div>
+    <div class="modal-body">
+      <div class="hint-line" id="confirmDesc" style="font-size:13px;"></div>
+      <div class="action-row">
+        <button class="btn-pill" data-close="modalConfirm" type="button">취소</button>
+        <button class="btn-pill danger" id="btnConfirmOk" type="button" style="background:rgba(220,38,38,0.12);">삭제</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="drop-overlay" id="dropOverlay">
+  <div class="drop-overlay-pill">사진을 놓으면 노드에 바로 첨부돼요</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const KEY_META = 'gdm_v1_meta';
+  const KEY_PROJ_PREFIX = 'gdm_v1_proj_';
+  const SESSION_ACTIVE = 'gdm_v1_active_id';
+  const SESSION_VIEW = 'gdm_v1_view';
+
+  const CATEGORIES = {
+    root:  { label: '중심',     color: 'var(--cat-root)' },
+    gdd:   { label: '핵심 기획', color: 'var(--cat-gdd)' },
+    scope: { label: '스코프 컷', color: 'var(--cat-scope)' },
+    check: { label: '개발 체크', color: 'var(--cat-check)' },
+    media: { label: '외부 참고', color: 'var(--cat-media)' },
+    ui:    { label: '조작·화면', color: 'var(--cat-ui)' },
+  };
+
+  const GLOSSARY = [
+    // Game & shared
+    { scope: 'game', cat: 'gdd',   term: 'GDD (원페이지 기획서)', en: 'Game Design Document', desc: '게임의 핵심 규칙·재미·목표를 정리한 설계도예요. 초보자는 1장으로 핵심만 쓰는 게 훨씬 좋습니다.', ex: '예: 한 줄 요약 + 핵심 루프 + 승패 조건' },
+    { scope: 'game', cat: 'gdd',   term: '핵심 루프', en: 'Core Loop', desc: '플레이어가 1분마다 계속 반복하는 행동 순서예요. 이 반복이 재미있어야 오래 하게 됩니다.', ex: '예: 보드 보기 → 돌 뒤집기 → 스킬 발동 → 강화' },
+    { scope: 'game', cat: 'gdd',   term: '차별점 · 훅', en: 'Hook', desc: '다른 비슷한 게임 대신 내 게임을 켜게 만드는 딱 한 가지 특이한 규칙이나 매력이에요.', ex: '예: 같은 색 돌을 끼워 뒤집을 때만 공격 발동' },
+    { scope: 'both', cat: 'gdd',   term: '엘리베이터 피치', en: 'Elevator Pitch', desc: '누가, 무엇을 해서, 왜 재미있는지(또는 어떤 문제를 해결하는지) 한 문장으로 요약한 문장이에요.', ex: '예: 30초 만에 설명해도 바로 그림이 그려지게' },
+    { scope: 'both', cat: 'media', term: '레퍼런스', en: 'Reference', desc: '화풍·UI·조작감·리듬을 참고할 기존 서비스, 앱, 게임, 영상, 이미지 자료예요.', ex: '예: UI는 A앱, 온보딩 흐름은 B앱 참고' },
+    { scope: 'both', cat: 'scope', term: 'MVP', en: 'Minimum Viable Product', desc: '진짜 가치나 재미가 있는지 확인할 수 있는 가장 작은 첫 번째 완성 버전이에요.', ex: '예: 핵심 화면 3장 + 핵심 기능 1개만 완성' },
+    { scope: 'both', cat: 'scope', term: '스코프 컷', en: 'Scope Cut', desc: '개발이 끝나지 않고 길어지는 걸 막기 위해 덜 중요한 기능을 과감히 빼는 작업이에요.', ex: '예: 소셜·랭킹·구독 결제는 첫 빌드에서 제외' },
+    { scope: 'both', cat: 'scope', term: '백로그', en: 'Backlog', desc: '지금 당장 안 만들지만 나중에 업데이트할 아이디어들을 따로 적어 둔 대기 목록이에요.', ex: '예: "있으면 좋겠다" 싶은 건 다 여기로 이동' },
+    { scope: 'game', cat: 'ui',    term: 'HUD', en: 'Head-Up Display', desc: '게임 화면 위에 항상 떠 있는 체력, 점수, 턴 수, 버튼 같은 상태 표시 UI예요.', ex: '예: 꼭 봐야 하는 숫자 2~3개만 깔끔하게' },
+    { scope: 'both', cat: 'ui',    term: '온보딩', en: 'Onboarding', desc: '처음 켠 사람이 긴 설명서를 안 읽어도 사용법과 규칙을 자연스럽게 익히게 하는 설계예요.', ex: '예: 반짝이는 칸, 화살표, 첫 화면 예시 채워 두기' },
+    { scope: 'game', cat: 'check', term: '그레이박스', en: 'Greybox Prototype', desc: '예쁜 그림이나 사운드 없이 네모·동그라미 같은 단순 도형만으로 핵심 재미부터 테스트하는 단계예요.', ex: '예: 그래픽을 입히기 전에 5분만 해 봐도 재미있나?' },
+    { scope: 'game', cat: 'check', term: '데이터 분리', en: 'Data-Driven', desc: '체력·공격력·아이템·이벤트 내용을 코드 안에 직접 박지 않고 JSON이나 외부 표 파일로 빼 두는 방식이에요.', ex: '예: 밸런스 바꿀 때 코드 안 건드리고 숫자만 수정' },
+    { scope: 'game', cat: 'check', term: '주스 (손맛)', en: 'Game Feel / Juice', desc: '규칙은 같아도 누르거나 맞을 때 생기는 효과음, 흔들림, 짧은 멈춤(히트스톱), 반짝임 같은 쾌감 요소예요.', ex: '예: 돌이 뒤집힐 때 "탁!" 소리 + 살짝 튀어오름' },
+    { scope: 'both', cat: 'check', term: '플레이테스트', en: 'Playtest / Usability Test', desc: '만든 사람이 아니라 실제 사용자 입장에서 처음부터 끝까지 써 보며 불편한 점을 찾는 테스트예요.', ex: '예: 기능 1개 만들 때마다 5분씩 직접 써 보기' },
+    { scope: 'both', cat: 'check', term: 'Git 브랜치', en: 'Branch', desc: '원본 코드를 망가뜨리지 않고 새 기능이나 실험을 따로 진행할 수 있게 복사해 둔 작업 줄기예요.', ex: '예: 큰 수정 전 브랜치를 새로 파고 안전하게 테스트' },
+    // App specific
+    { scope: 'app',  cat: 'gdd',   term: 'PRD (앱 기획서)', en: 'Product Requirements Document', desc: '이 앱이 누구의 어떤 문제를 해결하는지, 필수 기능과 성공 기준이 무엇인지 정리한 문서예요.', ex: '예: 문제 → 해결책 → 핵심 기능 → 출시 기준' },
+    { scope: 'app',  cat: 'gdd',   term: '페르소나', en: 'Persona', desc: '우리 앱을 가장 많이 쓸 대표적인 사용자 한 사람을 구체적으로 그려 둔 프로필이에요.', ex: '예: 퇴근길에 10초 만에 지출 적고 싶은 직장인' },
+    { scope: 'app',  cat: 'ui',    term: '유저 플로우', en: 'User Flow', desc: '사용자가 앱을 열어 목표를 달성할 때까지 거치는 화면 순서와 버튼 경로예요.', ex: '예: 홈 → +버튼 → 금액 입력 → 저장 완료' },
+    { scope: 'app',  cat: 'ui',    term: '와이어프레임', en: 'Wireframe', desc: '색상·이미지 없이 박스랑 글씨로 화면 배치만 대충 그린 뼈대 스케치예요.', ex: '예: 디자인 전에 버튼 위치와 정보 순서부터 확정' },
+    { scope: 'app',  cat: 'ui',    term: '빈 상태 화면', en: 'Empty State', desc: '데이터가 아직 0개일 때 보여 주는 안내 화면이에요. 초보 사용자가 뭘 눌러야 할지 알려 줍니다.', ex: '예: "아직 기록이 없어요. +로 첫 기록을 남겨 보세요"' },
+    { scope: 'app',  cat: 'check', term: 'API · 백엔드', en: 'API / Backend', desc: '데이터를 서버에 저장하거나 외부 서비스에서 최신 정보를 받아오는 뒷단 연결부예요.', ex: '예: 로그인, 동기화, 실시간 시세 조회' },
+    { scope: 'app',  cat: 'check', term: '리텐션', en: 'Retention', desc: '앱을 한 번 쓴 사람이 다음 날, 다음 주에도 다시 돌아와 쓰는 비율이에요.', ex: '예: 7일 뒤에도 다시 켜게 만드는 습관 루프' },
+    { scope: 'app',  cat: 'check', term: '에러 · 예외 처리', en: 'Error / Edge Case', desc: '인터넷이 끊기거나 잘못된 값을 넣었을 때 앱이 멈추지 않고 안내해 주는 안전장치예요.', ex: '예: 네트워크 오류 시 "다시 시도" 버튼 표시' },
+  ];
+
+  const uid = (p = 'n') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+
+  function makeAppTemplateProject(name = '새 앱 프로젝트') {
+    const rootId = uid('root');
+    const prdId = uid('n');
+    const mediaId = uid('n');
+    const scopeId = uid('n');
+    const uiId = uid('n');
+    const checkId = uid('n');
+
+    const nodes = [
+      {
+        id: rootId, parentId: null, cat: 'root', x: 960, y: 120,
+        title: name,
+        note: '위에서 아래 순서(1단계→5단계)대로 채우면 앱 기획서(PRD) 초안이 완성됩니다.',
+        checks: [
+          { id: uid('c'), text: '누구의 어떤 불편을 해결하는지 한 줄 요약', done: false },
+          { id: uid('c'), text: '플랫폼(iOS / Android / 웹 / 미니앱) 결정', done: false },
+        ],
+        media: [],
+      },
+      {
+        id: prdId, parentId: rootId, cat: 'gdd', step: 1, x: 960, y: 340,
+        title: '문제 · 핵심 가치 (PRD)',
+        note: '기능 나열 전에 "왜 이 앱을 켜야 하는지"부터 확정',
+        checks: [
+          { id: uid('c'), text: '핵심 타깃 사용자(페르소나) 1명 정의', done: false },
+          { id: uid('c'), text: '기존 해결 방법의 가장 큰 불편 1가지 기록', done: false },
+          { id: uid('c'), text: '이 앱만의 핵심 기능 딱 1개 확정', done: false },
+        ],
+        media: [],
+      },
+      {
+        id: uid('n'), parentId: prdId, cat: 'gdd', x: 1290, y: 280,
+        title: '타깃 사용자 · 상황',
+        note: '누가, 하루 중 언제, 어떤 상태에서 앱을 여는지',
+        checks: [],
+        media: [],
+      },
+      {
+        id: uid('n'), parentId: prdId, cat: 'gdd', x: 1290, y: 410,
+        title: '핵심 해결책 (1개)',
+        note: '사용자가 3초 안에 체감하는 가장 중요한 가치',
+        checks: [],
+        media: [],
+      },
+      {
+        id: mediaId, parentId: rootId, cat: 'media', step: 2, x: 960, y: 580,
+        title: '레퍼런스 · 벤치마크',
+        note: '비슷한 앱 캡처, 온보딩, 가격 구조 모아 두기',
+        checks: [
+          { id: uid('c'), text: '경쟁·유사 앱 2~3개 스크린샷/링크 첨부', done: false },
+          { id: uid('c'), text: '마음에 드는 UI 톤·문체 기록', done: false },
+        ],
+        media: [],
+      },
+      {
+        id: scopeId, parentId: rootId, cat: 'scope', step: 3, x: 960, y: 820,
+        title: 'MVP · 스코프 컷',
+        note: '첫 버전은 핵심 흐름이 끝까지 도는 최소 범위만',
+        checks: [
+          { id: uid('c'), text: '첫 버전 필수 기능 3개 이하로 압축', done: false },
+          { id: uid('c'), text: '회원가입·결제·알림 중 지금 꼭 필요한지 점검', done: false },
+          { id: uid('c'), text: '나중으로 미룰 기능(백로그) 분리', done: false },
+        ],
+        media: [],
+      },
+      {
+        id: uid('n'), parentId: scopeId, cat: 'scope', x: 1290, y: 760,
+        title: '첫 버전 필수',
+        note: '핵심 입력 → 저장/처리 → 결과 확인 흐름',
+        checks: [],
+        media: [],
+      },
+      {
+        id: uid('n'), parentId: scopeId, cat: 'scope', x: 1290, y: 890,
+        title: '나중으로 미룸',
+        note: '소셜 공유·통계 대시보드·커스텀 테마·결제',
+        checks: [],
+        media: [],
+      },
+      {
+        id: uiId, parentId: rootId, cat: 'ui', step: 4, x: 960, y: 1060,
+        title: '화면 흐름 · UI',
+        note: '첫 화면 → 핵심 행동 → 결과 화면 3~4장으로 정리',
+        checks: [
+          { id: uid('c'), text: '핵심 유저 플로우를 3단계 이내로 설계', done: false },
+          { id: uid('c'), text: '빈 상태(데이터 0개)와 에러 화면 고려', done: false },
+        ],
+        media: [],
+      },
+      {
+        id: uid('n'), parentId: uiId, cat: 'ui', x: 1290, y: 1000,
+        title: '핵심 유저 플로우',
+        note: '앱 열기 → 주 행동 → 완료 피드백',
+        checks: [],
+        media: [],
+      },
+      {
+        id: uid('n'), parentId: uiId, cat: 'ui', x: 1290, y: 1130,
+        title: '예외 · 빈 화면',
+        note: '데이터 없음 / 오프라인 / 입력 오류 안내',
+        checks: [],
+        media: [],
+      },
+      {
+        id: checkId, parentId: rootId, cat: 'check', step: 5, x: 960, y: 1300,
+        title: '출시 · 기술 체크',
+        note: '저장 구조 · 보안 · 테스트 · 피드백 루프 점검',
+        checks: [
+          { id: uid('c'), text: '데이터 저장 위치 결정 (로컬 vs 서버/API)', done: false },
+          { id: uid('c'), text: '개인정보·권한·로그인 필요 범위 최소화', done: false },
+          { id: uid('c'), text: '모바일 세로/PC 가로 화면 가독성 점검', done: false },
+          { id: uid('c'), text: '오프라인·오류 시 복구/안내 동작 확인', done: false },
+          { id: uid('c'), text: '실제 기기에서 5분 사용성 테스트', done: false },
+          { id: uid('c'), text: '큰 수정 전 Git 브랜치·백업 확보', done: false },
+        ],
+        media: [],
+      },
+    ];
+
+    return {
+      id: uid('p'),
+      template: 'app',
+      name,
+      updatedAt: new Date().toISOString(),
+      nodes,
+    };
+  }
+
+  const GENRE_PACKS = {
+    action: {
+      label: '액션·전투',
+      trap: '함정: 그래픽만 예쁘고 이동·타격감이 밋밋함',
+      checks: [
+        '조작 반응성: 선입력(Input Buffer)·캔슬·이동 가속도 점검',
+        '판정(히트박스): 보이는 크기보다 공격은 살짝 넉넉·피격은 엄격하게',
+        '타격감: 히트스톱(짧은 멈춤)·화면 흔들림·피격 플래시·효과음',
+        '적 공격 예고(텔레그래프)로 억울한 피격 없애기',
+      ],
+    },
+    roguelike: {
+      label: '로그라이크·덱빌딩',
+      trap: '함정: "공격력 +5%" 같은 밍밍한 보상',
+      checks: [
+        '규칙을 바꾸는 시너지 조합 2~3개 먼저 구현',
+        '매 판 다른 선택지·리스크/리턴 갈림길 설계',
+        '패배 후 3초 안에 다시 시작할 수 있는 빠른 리트라이',
+        '강화·유물 설명을 한 줄 수치·아이콘으로 압축',
+      ],
+    },
+    strategy: {
+      label: '턴제·전략',
+      trap: '함정: 설명문·속성 표가 너무 많아 첫 5분에 지침',
+      checks: [
+        '한 화면에서 다음 수의 결과(예상 피해·뒤집힐 칸) 미리보기',
+        '수 하나가 판세를 뒤집는 반전·연쇄 보상 설계',
+        '턴 전환·행동 결과를 직관적 애니메이션과 색으로 표시',
+        '초반엔 핵심 규칙 2개만 열고 복잡함은 뒤로 미루기',
+      ],
+    },
+    factory: {
+      label: '공장·경영',
+      trap: '함정: 정답이 하나뿐이라 나중엔 구경만 하게 됨',
+      checks: [
+        '병목(막힌 라인·부족한 자원)이 한눈에 보이는 시각화',
+        '실수해도 손해 없이 바로 지우고 다시 깔 수 있는 철거/이동',
+        '초반 수작업 → 중반 자동화 → 후반 대량 최적화 성장 곡선',
+        '선택에 따라 다른 효율이 나는 복수 전략·위기/기회 이벤트',
+      ],
+    },
+    mystery: {
+      label: '추리·스토리',
+      trap: '함정: 글만 길고 클릭 기계가 됨',
+      checks: [
+        '모든 핵심 반전의 단서가 미리 공정하게 노출되는지 검증',
+        '플레이어가 직접 조합·추론해 "아하!" 하는 순간 설계',
+        '긴 대사 뭉치를 짧게 쪼개고 핵심 단서만 메모/하이라이트',
+        '틀린 선택에도 재시도·힌트·분기 보상을 두어 지루함 방지',
+      ],
+    },
+    puzzle: {
+      label: '퍼즐',
+      trap: '함정: 초반엔 쉬운데 갑자기 난이도가 절벽으로 뜀',
+      checks: [
+        '텍스트 튜토리얼 없이 1~3스테이지 플레이만으로 규칙 체득',
+        '언제든 부담 없이 누를 수 있는 되돌리기(Undo)·즉시 초기화',
+        '억지 트릭 없이 한 가지 핵심 규칙을 변주하는 단계 설계',
+        '막혔을 때 정답 스포 없이 방향만 알려 주는 단계별 힌트',
+      ],
+    },
+  };
+
+  function makeGenreNode(parentCheckNode, genreKey) {
+    const pack = GENRE_PACKS[genreKey];
+    if (!pack || !parentCheckNode) return null;
+    return {
+      id: uid('n'),
+      parentId: parentCheckNode.id,
+      cat: 'check',
+      x: parentCheckNode.x + 330,
+      y: parentCheckNode.y,
+      title: `장르 체크 · ${pack.label}`,
+      note: pack.trap,
+      checks: pack.checks.map(t => ({ id: uid('c'), text: t, done: false })),
+      media: [],
+    };
+  }
+
+  function makeTemplateProject(name = '새 게임 프로젝트', template = 'game', genre = 'none') {
+    if (template === 'app') return makeAppTemplateProject(name);
+    const isOthelloSample = name.includes('오델로');
+    const rootId = uid('root');
+    const gddId = uid('n');
+    const mediaId = uid('n');
+    const scopeId = uid('n');
+    const uiId = uid('n');
+    const checkId = uid('n');
+
+    // Vertical priority flow: Root -> 1단계(GDD) -> 2단계(외부 참고) -> 3단계(MVP/스코프 컷) -> 4단계(조작/화면) -> 5단계(개발 디렉션 체크)
+    const nodes = [
+      {
+        id: rootId, parentId: null, cat: 'root', x: 960, y: 120,
+        title: name,
+        note: isOthelloSample
+          ? '돌을 뒤집을 때 스킬·속성이 터지는 턴제 리버시 RPG'
+          : '위에서 아래 순서(1단계→5단계)대로 채우면 첫 기획서가 완성됩니다.',
+        checks: [
+          { id: uid('c'), text: '한 줄 요약(누가/무엇을/왜 재미있는지) 확정', done: isOthelloSample },
+          { id: uid('c'), text: '타깃 플랫폼(PC/모바일/웹) 결정', done: false },
+        ],
+        media: [],
+      },
+      {
+        id: gddId, parentId: rootId, cat: 'gdd', step: 1, x: 960, y: 340,
+        title: '핵심 기획 (GDD)',
+        note: '먼저 재미의 핵심 루프와 차별점부터 확정',
+        checks: [
+          { id: uid('c'), text: '1분마다 반복되는 핵심 루프 정의', done: false },
+          { id: uid('c'), text: '기존 장르와 다른 규칙(훅) 1~2개 확정', done: false },
+          { id: uid('c'), text: '승리·패배 조건과 판 종료 후 남는 보상 정리', done: false },
+        ],
+        media: [],
+      },
+      {
+        id: uid('n'), parentId: gddId, cat: 'gdd', x: 1290, y: 280,
+        title: '핵심 루프',
+        note: isOthelloSample
+          ? '보드 확인 → 돌 배치/뒤집기 → 속성 콤보 발동 → 유물/덱 강화'
+          : '탐색/선택 → 행동 → 피드백/보상 → 강화',
+        checks: [],
+        media: [],
+      },
+      {
+        id: uid('n'), parentId: gddId, cat: 'gdd', x: 1290, y: 410,
+        title: '차별점 · 훅',
+        note: isOthelloSample
+          ? '공격(빨강)·회복(초록)·특수(노랑) 돌을 끼워 뒤집을 때만 발동'
+          : '다른 게임 대신 이걸 켤 이유 딱 한 가지',
+        checks: [],
+        media: [],
+      },
+      {
+        id: mediaId, parentId: rootId, cat: 'media', step: 2, x: 960, y: 580,
+        title: '외부 미디어 참고',
+        note: '비슷한 게임·영상·화풍 스크린샷으로 감 잡기',
+        checks: [
+          { id: uid('c'), text: '화풍·UI 톤 레퍼런스 2~3장 첨부', done: false },
+          { id: uid('c'), text: '전투/조작감 참고 영상 링크 기록', done: false },
+        ],
+        media: isOthelloSample ? [
+          {
+            id: uid('m'), kind: 'link',
+            title: 'ReversiQuest2 (Steam)',
+            url: 'https://store.steampowered.com/app/1205620/ReversiQuest2/',
+            note: '색상별 뒤집기 전투 구조 참고 (구매 중단)',
+          },
+          {
+            id: uid('m'), kind: 'link',
+            title: 'DevilReversi (Steam)',
+            url: 'https://store.steampowered.com/app/3046460/DevilReversi/',
+            note: '겹쳐 쌓기·토템 등 규칙 파괴 아이디어',
+          },
+          {
+            id: uid('m'), kind: 'link',
+            title: 'Silvering: A Reversi Roguelike',
+            url: 'https://store.steampowered.com/app/5634490/Silvering_A_Reversi_Roguelike/',
+            note: '리버시 × 덱빌딩 흡수 루프 참고',
+          },
+        ] : [],
+      },
+      {
+        id: scopeId, parentId: rootId, cat: 'scope', step: 3, x: 960, y: 820,
+        title: 'MVP · 스코프 컷',
+        note: '첫 빌드는 재미 검증에 필요한 것만 남기기',
+        checks: [
+          { id: uid('c'), text: '첫 빌드 필수 기능 3개 이하로 압축', done: false },
+          { id: uid('c'), text: '"있으면 좋겠다" 기능은 백로그로 분리', done: false },
+          { id: uid('c'), text: '과감히 뺄 기능 목록 명시', done: false },
+        ],
+        media: [],
+      },
+      {
+        id: uid('n'), parentId: scopeId, cat: 'scope', x: 1290, y: 760,
+        title: '이번 빌드 필수',
+        note: '코어 룰, 기본 UI, 최소 스테이지 1개',
+        checks: [],
+        media: [],
+      },
+      {
+        id: uid('n'), parentId: scopeId, cat: 'scope', x: 1290, y: 890,
+        title: '과감히 뺌',
+        note: '상점·업적·멀티·복잡한 컷신·완성형 아트',
+        checks: [],
+        media: [],
+      },
+      {
+        id: uiId, parentId: rootId, cat: 'ui', step: 4, x: 960, y: 1060,
+        title: '조작 · 화면 구성',
+        note: '버튼·단축키와 한눈에 보여야 할 핵심 숫자',
+        checks: [
+          { id: uid('c'), text: '터치/마우스만으로 핵심 플레이 가능', done: false },
+          { id: uid('c'), text: '글씨 크기·대비·UI 겹침 점검', done: false },
+        ],
+        media: [],
+      },
+      {
+        id: checkId, parentId: rootId, cat: 'check', step: 5, x: 960, y: 1300,
+        title: '개발 디렉션 체크',
+        note: '그레이박스 → 데이터 분리 → 손맛 → 테스트 → 백업',
+        checks: [
+          { id: uid('c'), text: '그레이박스: 아트 전에 5분 재미 검증', done: false },
+          { id: uid('c'), text: '데이터 분리: 수치·이벤트·아이템을 JSON/SO로', done: false },
+          { id: uid('c'), text: '손맛(주스): 효과음·히트스톱·흔들림·색 피드백', done: false },
+          { id: uid('c'), text: '온보딩: 설명창 대신 시각 힌트·가독성 확보', done: false },
+          { id: uid('c'), text: '자주 빌드해서 5분씩 직접 플레이테스트', done: false },
+          { id: uid('c'), text: '큰 수정 전 Git 브랜치·백업 확보', done: false },
+        ],
+        media: [],
+      },
+    ];
+
+    const genreNode = makeGenreNode(nodes.find(n => n.id === checkId), genre);
+    if (genreNode) {
+      genreNode.x = nodes.find(n => n.id === checkId).x + 360;
+      nodes.push(genreNode);
+    }
+
+    return {
+      id: uid('p'),
+      template: 'game',
+      genre: GENRE_PACKS[genre] ? genre : 'none',
+      name,
+      updatedAt: new Date().toISOString(),
+      nodes,
+    };
+  }
+
+  // Storage helpers (per-project keys so saves stay granular)
+  let meta = { ids: [] };
+  let projects = {};
+  let activeId = null;
+  let selectedId = null;
+  let viewMode = 'map';
+  let panX = 0, panY = 0, zoom = 0.85;
+  let pendingConfirm = null;
+
+  function loadAll() {
+    try {
+      const rawMeta = localStorage.getItem(KEY_META);
+      if (rawMeta) {
+        const parsed = JSON.parse(rawMeta);
+        if (parsed && Array.isArray(parsed.ids)) meta = parsed;
+      }
+    } catch (_) {}
+
+    projects = {};
+    meta.ids = meta.ids.filter(id => {
+      try {
+        const raw = localStorage.getItem(KEY_PROJ_PREFIX + id);
+        if (!raw) return false;
+        const p = JSON.parse(raw);
+        if (p && Array.isArray(p.nodes)) {
+          projects[id] = p;
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    });
+
+    // If completely fresh (never saved before), seed in-memory sample without overwriting storage until user edits
+    if (meta.ids.length === 0) {
+      const sample = makeTemplateProject('오델로 RPG (예시)');
+      projects[sample.id] = sample;
+      meta.ids = [sample.id];
+      activeId = sample.id;
+    } else {
+      try {
+        const sId = sessionStorage.getItem(SESSION_ACTIVE);
+        activeId = (sId && projects[sId]) ? sId : meta.ids[0];
+      } catch (_) {
+        activeId = meta.ids[0];
+      }
+    }
+
+    try {
+      const savedView = sessionStorage.getItem(SESSION_VIEW);
+      if (savedView === 'list' || savedView === 'map') viewMode = savedView;
+    } catch (_) {}
+  }
+
+  function saveProject(proj) {
+    if (!proj) return;
+    proj.updatedAt = new Date().toISOString();
+    try {
+      if (!meta.ids.includes(proj.id)) meta.ids.push(proj.id);
+      localStorage.setItem(KEY_META, JSON.stringify(meta));
+      localStorage.setItem(KEY_PROJ_PREFIX + proj.id, JSON.stringify(proj));
+    } catch (e) {
+      showToast('저장 공간이 부족해요. 큰 이미지를 줄여 주세요.');
+    }
+  }
+
+  function removeProjectStorage(id) {
+    meta.ids = meta.ids.filter(x => x !== id);
+    delete projects[id];
+    try {
+      localStorage.setItem(KEY_META, JSON.stringify(meta));
+      localStorage.removeItem(KEY_PROJ_PREFIX + id);
+    } catch (_) {}
+  }
+
+  function currentProj() { return projects[activeId]; }
+  function findNode(id) { return currentProj()?.nodes.find(n => n.id === id) || null; }
+
+  // Toast
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  // DOM refs
+  const stage = document.getElementById('stage');
+  const world = document.getElementById('world');
+  const edgesSvg = document.getElementById('edges');
+  const outline = document.getElementById('outline');
+  const inspector = document.getElementById('inspector');
+  const inspectorBackdrop = document.getElementById('inspectorBackdrop');
+  const inspectorBody = document.getElementById('inspectorBody');
+  const inspectorBreadcrumb = document.getElementById('inspectorBreadcrumb');
+
+  function applyTransform() {
+    world.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+  }
+
+  function updateProgress() {
+    const proj = currentProj();
+    document.getElementById('projectTitle').textContent = proj ? proj.name : '프로젝트';
+    let done = 0, total = 0;
+    (proj?.nodes || []).forEach(n => {
+      (n.checks || []).forEach(c => {
+        total++;
+        if (c.done) done++;
+      });
+    });
+    document.getElementById('progressText').textContent = `${done}/${total}`;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    document.getElementById('progressBar').style.width = `${pct}%`;
+  }
+
+  function escHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  // Render Mind Map
+  function renderMap() {
+    const proj = currentProj();
+    if (!proj) return;
+
+    // Remove old node elements
+    Array.from(world.querySelectorAll('.node')).forEach(el => el.remove());
+
+    const nodeEls = {};
+    for (const n of proj.nodes) {
+      const el = document.createElement('div');
+      const isStage = typeof n.step === 'number';
+      el.className = 'node' + (n.cat === 'root' ? ' is-root' : '') + (isStage ? ' is-stage' : '') + (n.id === selectedId ? ' selected' : '');
+      el.dataset.id = n.id;
+      el.style.left = `${n.x}px`;
+      el.style.top = `${n.y}px`;
+
+      const catColor = (CATEGORIES[n.cat] || CATEGORIES.gdd).color;
+      const checks = n.checks || [];
+      const done = checks.filter(c => c.done).length;
+      const media = n.media || [];
+      const images = media.filter(m => m.kind === 'image' && m.dataUrl).slice(0, 3);
+      const linksCount = media.filter(m => m.kind === 'link').length;
+
+      let metaHtml = '';
+      if (checks.length > 0) {
+        const cls = done === checks.length ? 'badge done' : 'badge';
+        metaHtml += `<span class="${cls}">✓ ${done}/${checks.length}</span>`;
+      }
+      if (linksCount > 0) {
+        metaHtml += `<span class="badge">링크 ${linksCount}</span>`;
+      }
+      if (images.length > 0) {
+        metaHtml += `<span class="badge">이미지 ${media.filter(m => m.kind === 'image').length}</span>`;
+      }
+
+      const thumbHtml = images.length
+        ? `<div class="node-thumb-row">${images.map(im => `<img class="node-thumb" src="${im.dataUrl}" alt="">`).join('')}</div>`
+        : '';
+
+      const stepHtml = isStage
+        ? `<div class="step-pill" style="background:${catColor}">${n.step}단계</div>`
+        : '';
+
+      el.innerHTML = `
+        ${stepHtml}
+        <div class="node-head">
+          ${(n.cat === 'root' || isStage) ? '' : `<span class="cat-dot" style="background:${catColor}"></span>`}
+          <div class="node-title">${escHtml(n.title)}</div>
+        </div>
+        ${n.note ? `<div class="node-note">${escHtml(n.note)}</div>` : ''}
+        ${thumbHtml}
+        ${metaHtml ? `<div class="node-meta">${metaHtml}</div>` : ''}
+      `;
+
+      bindNodeDrag(el, n);
+      world.appendChild(el);
+      nodeEls[n.id] = el;
+    }
+
+    drawEdges(proj, nodeEls);
+    applyTransform();
+  }
+
+  function drawEdges(proj, nodeEls) {
+    const mapById = Object.fromEntries(proj.nodes.map(n => [n.id, n]));
+    const defs = `
+      <defs>
+        <marker id="flowArrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+          <path d="M 0 1 L 7 4 L 0 7 Z" fill="var(--quiet)" fill-opacity="0.7"/>
+        </marker>
+      </defs>
+    `;
+    let svg = defs;
+
+    const root = proj.nodes.find(n => !n.parentId);
+    const stages = root
+      ? proj.nodes
+          .filter(n => n.parentId === root.id && typeof n.step === 'number')
+          .sort((a, b) => a.step - b.step)
+      : [];
+    const stageIds = new Set(stages.map(s => s.id));
+
+    // Draw vertical priority spine: Root -> Stage 1 -> Stage 2 -> ...
+    if (root && stages.length > 0) {
+      const chain = [root, ...stages];
+      for (let i = 0; i < chain.length - 1; i++) {
+        const a = chain[i];
+        const b = chain[i + 1];
+        const aEl = nodeEls[a.id];
+        const bEl = nodeEls[b.id];
+        if (!aEl || !bEl) continue;
+        const ax = a.x + aEl.offsetWidth / 2;
+        const ay = a.y + aEl.offsetHeight;
+        const bx = b.x + bEl.offsetWidth / 2;
+        const by = b.y - 6;
+        const dy = Math.max(24, Math.abs(by - ay) * 0.5);
+        svg += `<path d="M ${ax} ${ay} C ${ax} ${ay + dy}, ${bx} ${by - dy}, ${bx} ${by}" fill="none" stroke="var(--quiet)" stroke-width="2.4" stroke-opacity="0.6" stroke-linecap="round" marker-end="url(#flowArrow)"/>`;
+      }
+    }
+
+    // Draw regular branch connectors (skip root->stage since spine handles them)
+    for (const n of proj.nodes) {
+      if (!n.parentId || !mapById[n.parentId]) continue;
+      if (root && n.parentId === root.id && stageIds.has(n.id)) continue;
+
+      const p = mapById[n.parentId];
+      const pEl = nodeEls[p.id];
+      const nEl = nodeEls[n.id];
+      if (!pEl || !nEl) continue;
+
+      const pw = pEl.offsetWidth, ph = pEl.offsetHeight;
+      const nw = nEl.offsetWidth, nh = nEl.offsetHeight;
+      const pcx = p.x + pw / 2, pcy = p.y + ph / 2;
+      const ncx = n.x + nw / 2, ncy = n.y + nh / 2;
+
+      const color = (CATEGORIES[n.cat] || CATEGORIES.gdd).color;
+      const goRight = ncx >= pcx;
+      const sx = goRight ? p.x + pw : p.x;
+      const sy = pcy;
+      const ex = goRight ? n.x : n.x + nw;
+      const ey = ncy;
+      const dx = Math.max(40, Math.abs(ex - sx) * 0.48);
+      const c1x = goRight ? sx + dx : sx - dx;
+      const c2x = goRight ? ex - dx : ex + dx;
+
+      svg += `<path d="M ${sx} ${sy} C ${c1x} ${sy}, ${c2x} ${ey}, ${ex} ${ey}" fill="none" stroke="${color}" stroke-width="2.2" stroke-opacity="0.58" stroke-linecap="round"/>`;
+    }
+    edgesSvg.innerHTML = svg;
+  }
+
+  // Drag node, pan stage, or two-finger pinch zoom
+  let dragState = null;
+  const activePointers = new Map();
+  let pinchState = null;
+
+  function getPinchMetrics() {
+    const pts = Array.from(activePointers.values());
+    const dx = pts[1].x - pts[0].x;
+    const dy = pts[1].y - pts[0].y;
+    return {
+      dist: Math.hypot(dx, dy),
+      cx: (pts[0].x + pts[1].x) / 2,
+      cy: (pts[0].y + pts[1].y) / 2,
+    };
+  }
+
+  function startPinch() {
+    if (activePointers.size < 2) return;
+    // Cancel any ongoing node drag or single-finger pan cleanly
+    if (dragState && dragState.type === 'node' && dragState.moved) {
+      saveProject(currentProj());
+    }
+    dragState = null;
+    const m = getPinchMetrics();
+    const rect = stage.getBoundingClientRect();
+    const mx = m.cx - rect.left;
+    const my = m.cy - rect.top;
+    pinchState = {
+      startDist: Math.max(10, m.dist),
+      startZoom: zoom,
+      worldX: (mx - panX) / zoom,
+      worldY: (my - panY) / zoom,
+    };
+  }
+
+  function bindNodeDrag(el, node) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size >= 2) {
+        e.stopPropagation();
+        startPinch();
+        return;
+      }
+      e.stopPropagation();
+      el.setPointerCapture(e.pointerId);
+      dragState = {
+        type: 'node',
+        node,
+        el,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: node.x,
+        origY: node.y,
+        moved: false,
+      };
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (pinchState && activePointers.size >= 2) {
+        e.stopPropagation();
+        const m = getPinchMetrics();
+        const rect = stage.getBoundingClientRect();
+        const mx = m.cx - rect.left;
+        const my = m.cy - rect.top;
+        zoom = Math.max(0.35, Math.min(2.2, pinchState.startZoom * (m.dist / pinchState.startDist)));
+        panX = mx - pinchState.worldX * zoom;
+        panY = my - pinchState.worldY * zoom;
+        applyTransform();
+        return;
+      }
+      if (!dragState || dragState.type !== 'node' || dragState.pointerId !== e.pointerId) return;
+      const dx = (e.clientX - dragState.startX) / zoom;
+      const dy = (e.clientY - dragState.startY) / zoom;
+      if (Math.abs(e.clientX - dragState.startX) > 4 || Math.abs(e.clientY - dragState.startY) > 4) {
+        dragState.moved = true;
+      }
+      if (dragState.moved) {
+        node.x = Math.round(dragState.origX + dx);
+        node.y = Math.round(dragState.origY + dy);
+        el.style.left = `${node.x}px`;
+        el.style.top = `${node.y}px`;
+        const nodeEls = {};
+        world.querySelectorAll('.node').forEach(nd => nodeEls[nd.dataset.id] = nd);
+        drawEdges(currentProj(), nodeEls);
+      }
+    });
+
+    const endDrag = (e) => {
+      activePointers.delete(e.pointerId);
+      if (pinchState && activePointers.size < 2) {
+        pinchState = null;
+        return;
+      }
+      if (!dragState || dragState.type !== 'node' || dragState.pointerId !== e.pointerId) return;
+      const wasMoved = dragState.moved;
+      dragState = null;
+      if (wasMoved) {
+        saveProject(currentProj());
+      } else {
+        selectNode(node.id, true);
+      }
+    };
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+  }
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size >= 2) {
+      startPinch();
+      return;
+    }
+    if (e.target.closest('.node')) return;
+    stage.setPointerCapture(e.pointerId);
+    dragState = {
+      type: 'pan',
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origPanX: panX,
+      origPanY: panY,
+    };
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (pinchState && activePointers.size >= 2) {
+      const m = getPinchMetrics();
+      const rect = stage.getBoundingClientRect();
+      const mx = m.cx - rect.left;
+      const my = m.cy - rect.top;
+      zoom = Math.max(0.35, Math.min(2.2, pinchState.startZoom * (m.dist / pinchState.startDist)));
+      panX = mx - pinchState.worldX * zoom;
+      panY = my - pinchState.worldY * zoom;
+      applyTransform();
+      return;
+    }
+    if (!dragState || dragState.type !== 'pan' || dragState.pointerId !== e.pointerId) return;
+    panX = dragState.origPanX + (e.clientX - dragState.startX);
+    panY = dragState.origPanY + (e.clientY - dragState.startY);
+    applyTransform();
+  });
+  const endPan = (e) => {
+    activePointers.delete(e.pointerId);
+    if (pinchState && activePointers.size < 2) {
+      pinchState = null;
+    }
+    if (dragState && dragState.type === 'pan' && dragState.pointerId === e.pointerId) {
+      dragState = null;
+    }
+  };
+  stage.addEventListener('pointerup', endPan);
+  stage.addEventListener('pointercancel', endPan);
+
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = stage.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    // Smooth scaling for both mouse wheel notches and trackpad pinch (ctrlKey)
+    const factor = e.ctrlKey
+      ? Math.exp(-e.deltaY * 0.01)
+      : (e.deltaY < 0 ? 1.12 : 1 / 1.12);
+    zoomAt(mx, my, zoom * factor);
+  }, { passive: false });
+
+  function zoomAt(mx, my, newZoom) {
+    const clamped = Math.max(0.35, Math.min(2.2, newZoom));
+    const wx = (mx - panX) / zoom;
+    const wy = (my - panY) / zoom;
+    zoom = clamped;
+    panX = mx - wx * zoom;
+    panY = my - wy * zoom;
+    applyTransform();
+  }
+
+  function fitToScreen() {
+    const proj = currentProj();
+    if (!proj || proj.nodes.length === 0) return;
+    const rect = stage.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    world.querySelectorAll('.node').forEach(el => {
+      const id = el.dataset.id;
+      const n = findNode(id);
+      if (!n) return;
+      minX = Math.min(minX, n.x);
+      minY = Math.min(minY, n.y);
+      maxX = Math.max(maxX, n.x + el.offsetWidth);
+      maxY = Math.max(maxY, n.y + el.offsetHeight);
+    });
+    if (!isFinite(minX)) return;
+    const pad = 48;
+    const bw = maxX - minX + pad * 2;
+    const bh = maxY - minY + pad * 2;
+    zoom = Math.max(0.4, Math.min(1.05, Math.min(rect.width / bw, rect.height / bh)));
+    panX = (rect.width - (maxX - minX) * zoom) / 2 - minX * zoom;
+    panY = (rect.height - (maxY - minY) * zoom) / 2 - minY * zoom;
+    applyTransform();
+  }
+
+  function autoLayout() {
+    const proj = currentProj();
+    if (!proj) return;
+    const root = proj.nodes.find(n => !n.parentId) || proj.nodes[0];
+    if (!root) return;
+    root.x = 960;
+    root.y = 120;
+
+    const children = (pid) => proj.nodes.filter(n => n.parentId === pid);
+    const level1 = children(root.id).sort((a, b) => {
+      const sa = typeof a.step === 'number' ? a.step : 999;
+      const sb = typeof b.step === 'number' ? b.step : 999;
+      return sa - sb;
+    });
+
+    // Assign step numbers in order if none exist yet
+    level1.forEach((n, idx) => {
+      if (typeof n.step !== 'number') n.step = idx + 1;
+    });
+
+    let curY = 340;
+    for (const stageNode of level1) {
+      stageNode.x = 960;
+      stageNode.y = curY;
+
+      const subs = children(stageNode.id);
+      if (subs.length > 0) {
+        const subGap = 130;
+        const totalSubH = (subs.length - 1) * subGap;
+        const startSubY = Math.max(120, curY + 20 - totalSubH / 2);
+        subs.forEach((s, si) => {
+          s.x = 1320;
+          s.y = Math.round(startSubY + si * subGap);
+          // Any deeper level goes further right
+          const deep = children(s.id);
+          deep.forEach((d, di) => {
+            d.x = 1640;
+            d.y = Math.round(s.y + di * 120);
+          });
+        });
+        curY += Math.max(240, totalSubH + 140);
+      } else {
+        curY += 240;
+      }
+    }
+
+    saveProject(proj);
+    renderMap();
+    fitToScreen();
+    showToast('수직 순서대로 정렬했어요');
+  }
+
+  // Render Outline View
+  function renderOutline() {
+    const proj = currentProj();
+    if (!proj) return;
+    const root = proj.nodes.find(n => !n.parentId) || proj.nodes[0];
+    if (!root) return;
+
+    const childrenOf = (pid) => proj.nodes
+      .filter(n => n.parentId === pid)
+      .sort((a, b) => (typeof a.step === 'number' ? a.step : 999) - (typeof b.step === 'number' ? b.step : 999));
+
+    const rowHtml = (n, indent = 0) => {
+      const catColor = (CATEGORIES[n.cat] || CATEGORIES.gdd).color;
+      const checks = n.checks || [];
+      const done = checks.filter(c => c.done).length;
+      const mediaCount = (n.media || []).length;
+      const subParts = [];
+      if (checks.length) subParts.push(`체크 ${done}/${checks.length}`);
+      if (mediaCount) subParts.push(`참고 ${mediaCount}`);
+      if (n.note) subParts.push(n.note);
+      const stepLabel = typeof n.step === 'number' ? `${n.step}단계 · ` : '';
+
+      return `
+        <button type="button" class="outline-row ${n.id === selectedId ? 'selected' : ''}" data-select="${n.id}" style="padding-left:${10 + indent * 18}px">
+          <span class="cat-dot" style="background:${catColor};margin-top:0"></span>
+          <div class="outline-row-body">
+            <div class="outline-row-title">${stepLabel}${escHtml(n.title)}</div>
+            ${subParts.length ? `<div class="outline-row-sub">${escHtml(subParts.join(' · '))}</div>` : ''}
+          </div>
+          <svg class="glyph" style="width:16px;height:16px;color:var(--faint)" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+        </button>
+      `;
+    };
+
+    let html = `
+      <div class="outline-group">
+        ${rowHtml(root, 0)}
+      </div>
+    `;
+
+    for (const b of childrenOf(root.id)) {
+      const subs = childrenOf(b.id);
+      html += `<div class="outline-group">${rowHtml(b, 0)}`;
+      const walk = (nodes, depth) => {
+        for (const s of nodes) {
+          html += rowHtml(s, depth);
+          walk(childrenOf(s.id), depth + 1);
+        }
+      };
+      walk(subs, 1);
+      html += `</div>`;
+    }
+
+    html += `
+      <button type="button" class="btn-pill primary" id="outlineAddBtn" style="width:100%;margin-top:4px;">
+        <svg class="glyph" style="width:18px;height:18px" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+        새 가지 추가
+      </button>
+    `;
+
+    outline.innerHTML = html;
+    outline.querySelectorAll('[data-select]').forEach(btn => {
+      btn.addEventListener('click', () => selectNode(btn.dataset.select, true));
+    });
+    const addBtn = document.getElementById('outlineAddBtn');
+    if (addBtn) addBtn.addEventListener('click', () => addChildNode(root.id));
+  }
+
+  // Inspector
+  function selectNode(id, openSheet = false) {
+    selectedId = id;
+    renderMap();
+    if (viewMode === 'list') renderOutline();
+    renderInspector();
+    if (openSheet) openInspector();
+  }
+
+  function openInspector() {
+    inspector.classList.add('open');
+    inspectorBackdrop.classList.add('open');
+  }
+
+  function closeInspector() {
+    inspector.classList.remove('open');
+    inspectorBackdrop.classList.remove('open');
+  }
+
+  function renderInspector() {
+    const node = findNode(selectedId);
+    if (!node) {
+      inspectorBreadcrumb.textContent = '항목 편집';
+      inspectorBody.innerHTML = `<div class="hint-line" style="font-size:13px;padding:12px 0;">맵이나 목록에서 노드를 눌러 제목, 메모, 체크리스트, 외부 참고 자료를 편집해 보세요.</div>`;
+      return;
+    }
+
+    const proj = currentProj();
+    const parent = node.parentId ? findNode(node.parentId) : null;
+    inspectorBreadcrumb.textContent = parent ? `${parent.title} > ${node.title}` : '중심 프로젝트';
+
+    const checks = node.checks || [];
+    const media = node.media || [];
+    const isRoot = !node.parentId;
+
+    const catChipsHtml = isRoot ? '' : `
+      <div>
+        <div class="field-label">분류 색상</div>
+        <div class="cat-chips">
+          ${Object.entries(CATEGORIES).filter(([k]) => k !== 'root').map(([k, v]) => `
+            <button type="button" class="cat-chip ${node.cat === k ? 'active' : ''}" data-cat="${k}">
+              <span class="cat-dot" style="background:${v.color};margin-top:0"></span>
+              ${v.label}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    const checksHtml = checks.map(c => `
+      <div class="check-item">
+        <button type="button" class="check-box ${c.done ? 'checked' : ''}" data-toggle-check="${c.id}" aria-label="체크 전환">
+          ${c.done ? '<svg class="glyph" style="width:15px;height:15px" aria-hidden="true"><use href="#glyph-check"></use></svg>' : ''}
+        </button>
+        <div class="check-text ${c.done ? 'checked' : ''}">${escHtml(c.text)}</div>
+        <button type="button" class="mini-del" data-del-check="${c.id}" aria-label="체크 삭제">
+          <svg class="glyph" style="width:16px;height:16px" aria-hidden="true"><use href="#glyph-x"></use></svg>
+        </button>
+      </div>
+    `).join('');
+
+    const mediaHtml = media.map(m => {
+      if (m.kind === 'image' && m.dataUrl) {
+        return `
+          <div class="media-card">
+            <img class="media-preview" src="${m.dataUrl}" alt="${escHtml(m.title)}" data-preview="${m.id}">
+            <div class="media-info">
+              <div class="media-title">${escHtml(m.title || '참고 이미지')}</div>
+              <div class="media-sub">${escHtml(m.note || '탭해서 크게 보기')}</div>
+            </div>
+            <button type="button" class="mini-del" data-del-media="${m.id}" aria-label="참고 삭제">
+              <svg class="glyph" style="width:16px;height:16px" aria-hidden="true"><use href="#glyph-trash"></use></svg>
+            </button>
+          </div>
+        `;
+      }
+      const safeUrl = /^https?:\/\//i.test(m.url || '') ? m.url : '';
+      return `
+        <div class="media-card">
+          <div class="media-preview" style="display:flex;align-items:center;justify-content:center;color:var(--cat-media);">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-link"></use></svg>
+          </div>
+          <div class="media-info">
+            ${safeUrl
+              ? `<a class="media-title" href="${escHtml(safeUrl)}" target="_blank" rel="noopener">${escHtml(m.title || safeUrl)}</a>`
+              : `<div class="media-title">${escHtml(m.title || m.url)}</div>`
+            }
+            <div class="media-sub">${escHtml(m.note || safeUrl)}</div>
+          </div>
+          <button type="button" class="mini-del" data-del-media="${m.id}" aria-label="참고 삭제">
+            <svg class="glyph" style="width:16px;height:16px" aria-hidden="true"><use href="#glyph-trash"></use></svg>
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    const projTpl = proj?.template === 'app' ? 'app' : 'game';
+    const genreQuickHtml = (projTpl === 'game' && (node.cat === 'check' || isRoot)) ? `
+      <div>
+        <div class="field-label">장르별 체크리스트 팩 추가</div>
+        <div class="cat-chips">
+          ${Object.entries(GENRE_PACKS).map(([k, v]) => `
+            <button type="button" class="cat-chip" data-add-genre="${k}">+ ${v.label}</button>
+          `).join('')}
+        </div>
+      </div>
+    ` : '';
+    const tipItems = GLOSSARY
+      .filter(g => (g.scope === 'both' || g.scope === projTpl) && g.cat === (isRoot ? 'gdd' : node.cat))
+      .slice(0, 3);
+    const tipHtml = tipItems.length ? `
+      <div>
+        <div class="field-label">
+          <span>관련 용어</span>
+          <button type="button" id="btnOpenGlossaryInline" style="font-size:12px;font-weight:600;color:var(--cat-gdd);padding:0;">전체 사전</button>
+        </div>
+        <div class="tip-box">
+          ${tipItems.map(g => `<div class="tip-row"><b>${escHtml(g.term)}</b> — ${escHtml(g.desc)}</div>`).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    inspectorBody.innerHTML = `
+      <div>
+        <div class="field-label">제목</div>
+        <input class="input" id="fTitle" value="${escHtml(node.title)}" placeholder="노드 제목">
+      </div>
+
+      <div>
+        <div class="field-label">기획 메모</div>
+        <textarea class="textarea" id="fNote" placeholder="핵심 의도나 결정 사항을 짧게 적어 보세요.">${escHtml(node.note || '')}</textarea>
+      </div>
+
+      ${catChipsHtml}
+
+      ${genreQuickHtml}
+
+      ${tipHtml}
+
+      <div>
+        <div class="field-label">
+          <span>체크리스트 (${checks.filter(c => c.done).length}/${checks.length})</span>
+        </div>
+        <div class="check-list">${checksHtml || '<div class="hint-line">아직 체크 항목이 없어요.</div>'}</div>
+        <div class="add-row">
+          <input class="input" id="fNewCheck" placeholder="체크 항목 추가">
+          <button class="btn-pill primary" id="btnAddCheck" type="button">추가</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="field-label">
+          <span>외부 미디어 참고 (${media.length})</span>
+        </div>
+        <div class="media-list">${mediaHtml || '<div class="hint-line">레퍼런스 링크나 스크린샷을 붙여 두세요.</div>'}</div>
+        <div class="media-actions">
+          <button class="btn-pill" id="btnToggleLinkForm" type="button">
+            <svg class="glyph" style="width:16px;height:16px" aria-hidden="true"><use href="#glyph-link"></use></svg>
+            링크 추가
+          </button>
+          <button class="btn-pill" id="btnAddImageRef" type="button">
+            <svg class="glyph" style="width:16px;height:16px" aria-hidden="true"><use href="#glyph-image"></use></svg>
+            이미지 첨부
+          </button>
+          <input type="file" id="imageFileInput" accept="image/*" style="display:none">
+        </div>
+        <div class="media-form" id="linkForm">
+          <input class="input" id="fLinkUrl" placeholder="https:// (YouTube, Steam, 위키 등)" inputmode="url">
+          <input class="input" id="fLinkTitle" placeholder="제목 (예: 전투 타격감 참고)">
+          <input class="input" id="fLinkNote" placeholder="참고할 포인트 (선택)">
+          <div style="display:flex;gap:6px;">
+            <button class="btn-pill" id="btnCancelLink" type="button" style="flex:1">취소</button>
+            <button class="btn-pill primary" id="btnSaveLink" type="button" style="flex:1">저장</button>
+          </div>
+        </div>
+        <div class="hint-line" style="margin-top:6px;">링크는 탭하면 외부에서 열리고, 이미지는 기기에서 바로 첨부해 노드 안에 미리보기로 남아요.</div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-pill primary" id="btnInspAddChild" type="button">
+          <svg class="glyph" style="width:17px;height:17px" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+          하위 가지 추가
+        </button>
+        ${isRoot ? '' : `
+          <button class="btn-pill danger" id="btnInspDelete" type="button">
+            <svg class="glyph" style="width:17px;height:17px" aria-hidden="true"><use href="#glyph-trash"></use></svg>
+            삭제
+          </button>
+        `}
+      </div>
+    `;
+
+    // Bind events
+    inspectorBody.querySelectorAll('[data-add-genre]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const gKey = btn.dataset.addGenre;
+        const pack = GENRE_PACKS[gKey];
+        if (!pack) return;
+        const root = proj.nodes.find(n => !n.parentId) || proj.nodes[0];
+        const checkStage = proj.nodes.find(n => n.parentId === root.id && n.cat === 'check') || node;
+        const exists = proj.nodes.some(n => n.title === `장르 체크 · ${pack.label}`);
+        if (exists) {
+          showToast(`${pack.label} 체크리스트가 이미 있어요`);
+          return;
+        }
+        const gn = makeGenreNode(checkStage, gKey);
+        if (!gn) return;
+        const siblings = proj.nodes.filter(n => n.parentId === checkStage.id);
+        gn.y = checkStage.y + siblings.length * 135;
+        proj.genre = gKey;
+        proj.nodes.push(gn);
+        saveProject(proj);
+        updateProgress();
+        selectNode(gn.id, true);
+        showToast(`${pack.label} 체크리스트를 추가했어요`);
+      });
+    });
+
+    const inlineGlossBtn = document.getElementById('btnOpenGlossaryInline');
+    if (inlineGlossBtn) {
+      inlineGlossBtn.addEventListener('click', () => openGlossary());
+    }
+
+    const fTitle = document.getElementById('fTitle');
+    fTitle.addEventListener('input', () => {
+      node.title = fTitle.value || '제목 없음';
+      if (isRoot) proj.name = node.title;
+      saveProject(proj);
+      updateProgress();
+      renderMap();
+      if (viewMode === 'list') renderOutline();
+    });
+
+    const fNote = document.getElementById('fNote');
+    fNote.addEventListener('input', () => {
+      node.note = fNote.value;
+      saveProject(proj);
+      renderMap();
+      if (viewMode === 'list') renderOutline();
+    });
+
+    inspectorBody.querySelectorAll('[data-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        node.cat = btn.dataset.cat;
+        saveProject(proj);
+        renderMap();
+        if (viewMode === 'list') renderOutline();
+        renderInspector();
+      });
+    });
+
+    inspectorBody.querySelectorAll('[data-toggle-check]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = node.checks.find(c => c.id === btn.dataset.toggleCheck);
+        if (item) {
+          item.done = !item.done;
+          saveProject(proj);
+          updateProgress();
+          renderMap();
+          if (viewMode === 'list') renderOutline();
+          renderInspector();
+        }
+      });
+    });
+
+    inspectorBody.querySelectorAll('[data-del-check]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        node.checks = node.checks.filter(c => c.id !== btn.dataset.delCheck);
+        saveProject(proj);
+        updateProgress();
+        renderMap();
+        if (viewMode === 'list') renderOutline();
+        renderInspector();
+      });
+    });
+
+    const fNewCheck = document.getElementById('fNewCheck');
+    const doAddCheck = () => {
+      const txt = fNewCheck.value.trim();
+      if (!txt) return;
+      node.checks = node.checks || [];
+      node.checks.push({ id: uid('c'), text: txt, done: false });
+      saveProject(proj);
+      updateProgress();
+      renderMap();
+      if (viewMode === 'list') renderOutline();
+      renderInspector();
+    };
+    document.getElementById('btnAddCheck').addEventListener('click', doAddCheck);
+    fNewCheck.addEventListener('keydown', (e) => { if (e.key === 'Enter') doAddCheck(); });
+
+    // Media link form
+    const linkForm = document.getElementById('linkForm');
+    document.getElementById('btnToggleLinkForm').addEventListener('click', () => {
+      linkForm.classList.toggle('open');
+      if (linkForm.classList.contains('open')) document.getElementById('fLinkUrl').focus();
+    });
+    document.getElementById('btnCancelLink').addEventListener('click', () => linkForm.classList.remove('open'));
+    document.getElementById('btnSaveLink').addEventListener('click', () => {
+      let url = document.getElementById('fLinkUrl').value.trim();
+      const title = document.getElementById('fLinkTitle').value.trim();
+      const note = document.getElementById('fLinkNote').value.trim();
+      if (!url) { showToast('링크 주소를 입력해 주세요.'); return; }
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      node.media = node.media || [];
+      node.media.push({ id: uid('m'), kind: 'link', url, title: title || url, note });
+      saveProject(proj);
+      renderMap();
+      if (viewMode === 'list') renderOutline();
+      renderInspector();
+      showToast('참고 링크를 추가했어요');
+    });
+
+    // Media image upload (compressed thumbnail for safe localStorage size)
+    const imgInput = document.getElementById('imageFileInput');
+    document.getElementById('btnAddImageRef').addEventListener('click', () => imgInput.click());
+    imgInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      files.forEach(f => attachImageFileToNode(f, node));
+      imgInput.value = '';
+    });
+
+    inspectorBody.querySelectorAll('[data-del-media]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        node.media = node.media.filter(m => m.id !== btn.dataset.delMedia);
+        saveProject(proj);
+        renderMap();
+        if (viewMode === 'list') renderOutline();
+        renderInspector();
+      });
+    });
+
+    inspectorBody.querySelectorAll('[data-preview]').forEach(img => {
+      img.addEventListener('click', () => {
+        const m = node.media.find(x => x.id === img.dataset.preview);
+        if (!m) return;
+        document.getElementById('imgModalTitle').textContent = m.title || '참고 이미지';
+        document.getElementById('imgModalSrc').src = m.dataUrl;
+        document.getElementById('imgModalNote').textContent = m.note || '';
+        document.getElementById('modalImage').classList.add('open');
+      });
+    });
+
+    document.getElementById('btnInspAddChild').addEventListener('click', () => addChildNode(node.id));
+    const delBtn = document.getElementById('btnInspDelete');
+    if (delBtn) {
+      delBtn.addEventListener('click', () => {
+        const descCount = countDescendants(proj, node.id);
+        openConfirm(
+          '가지를 삭제할까요?',
+          descCount > 0 ? `"${node.title}"와 하위 가지 ${descCount}개가 함께 삭제됩니다.` : `"${node.title}"를 삭제합니다.`,
+          () => {
+            const toRemove = new Set([node.id, ...getDescendants(proj, node.id)]);
+            proj.nodes = proj.nodes.filter(n => !toRemove.has(n.id));
+            selectedId = proj.nodes[0]?.id || null;
+            saveProject(proj);
+            updateProgress();
+            renderMap();
+            if (viewMode === 'list') renderOutline();
+            closeInspector();
+            renderInspector();
+            showToast('삭제했어요');
+          }
+        );
+      });
+    }
+  }
+
+  function getDescendants(proj, pid) {
+    const out = [];
+    const stack = [pid];
+    while (stack.length) {
+      const cur = stack.pop();
+      for (const n of proj.nodes) {
+        if (n.parentId === cur) {
+          out.push(n.id);
+          stack.push(n.id);
+        }
+      }
+    }
+    return out;
+  }
+  function countDescendants(proj, pid) { return getDescendants(proj, pid).length; }
+
+  function addChildNode(parentId) {
+    const proj = currentProj();
+    if (!proj) return;
+    const parent = findNode(parentId) || proj.nodes.find(n => !n.parentId) || proj.nodes[0];
+    if (!parent) return;
+    const siblings = proj.nodes.filter(n => n.parentId === parent.id);
+    const isUnderRoot = !parent.parentId;
+    let newNode;
+    if (isUnderRoot) {
+      const maxStep = siblings.reduce((m, s) => Math.max(m, typeof s.step === 'number' ? s.step : 0), 0);
+      const maxY = siblings.reduce((m, s) => Math.max(m, s.y), parent.y + 220);
+      newNode = {
+        id: uid('n'),
+        parentId: parent.id,
+        cat: 'gdd',
+        step: maxStep + 1,
+        x: parent.x,
+        y: maxY + 240,
+        title: '새 단계',
+        note: '',
+        checks: [],
+        media: [],
+      };
+    } else {
+      newNode = {
+        id: uid('n'),
+        parentId: parent.id,
+        cat: parent.cat,
+        x: parent.x + 330,
+        y: parent.y + (siblings.length * 120) - 40,
+        title: '새 항목',
+        note: '',
+        checks: [],
+        media: [],
+      };
+    }
+    proj.nodes.push(newNode);
+    saveProject(proj);
+    updateProgress();
+    selectNode(newNode.id, true);
+    showToast('새 가지를 추가했어요');
+  }
+
+  // Confirm helper
+  function openConfirm(title, desc, onOk) {
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmDesc').textContent = desc;
+    pendingConfirm = onOk;
+    document.getElementById('modalConfirm').classList.add('open');
+  }
+  document.getElementById('btnConfirmOk').addEventListener('click', () => {
+    document.getElementById('modalConfirm').classList.remove('open');
+    if (pendingConfirm) { const fn = pendingConfirm; pendingConfirm = null; fn(); }
+  });
+
+  // View toggle
+  function setView(mode) {
+    viewMode = mode;
+    try { sessionStorage.setItem(SESSION_VIEW, mode); } catch (_) {}
+    document.getElementById('btnViewMap').classList.toggle('active', mode === 'map');
+    document.getElementById('btnViewList').classList.toggle('active', mode === 'list');
+    stage.classList.toggle('hidden', mode !== 'map');
+    outline.classList.toggle('active', mode === 'list');
+    if (mode === 'list') renderOutline();
+    else { renderMap(); }
+  }
+
+  // Export Markdown
+  function buildMarkdown(proj) {
+    const root = proj.nodes.find(n => !n.parentId) || proj.nodes[0];
+    if (!root) return '';
+    const childrenOf = (pid) => proj.nodes
+      .filter(n => n.parentId === pid)
+      .sort((a, b) => (typeof a.step === 'number' ? a.step : 999) - (typeof b.step === 'number' ? b.step : 999));
+    const lines = [];
+    lines.push(`# ${root.title}`);
+    if (root.note) lines.push(`\n> ${root.note}`);
+    lines.push('');
+
+    const dumpChecks = (n, indent = '') => {
+      for (const c of (n.checks || [])) {
+        lines.push(`${indent}- [${c.done ? 'x' : ' '}] ${c.text}`);
+      }
+    };
+    const dumpMedia = (n, indent = '') => {
+      for (const m of (n.media || [])) {
+        if (m.kind === 'link') {
+          lines.push(`${indent}- 참고 링크: [${m.title}](${m.url})${m.note ? ' — ' + m.note : ''}`);
+        } else {
+          lines.push(`${indent}- 참고 이미지: ${m.title || '이미지'}${m.note ? ' (' + m.note + ')' : ''}`);
+        }
+      }
+    };
+
+    dumpChecks(root);
+    dumpMedia(root);
+
+    const walk = (pid, depth) => {
+      for (const n of childrenOf(pid)) {
+        const prefix = '#'.repeat(Math.min(4, depth + 1));
+        const stepLabel = typeof n.step === 'number' ? `${n.step}단계 · ` : '';
+        lines.push(`\n${prefix} ${stepLabel}${n.title}`);
+        if (n.note) lines.push(n.note);
+        dumpChecks(n);
+        dumpMedia(n);
+        walk(n.id, depth + 1);
+      }
+    };
+    walk(root.id, 1);
+    return lines.join('\n').trim();
+  }
+
+  // Projects Modal
+  function renderProjectList() {
+    const listEl = document.getElementById('projectList');
+    listEl.innerHTML = meta.ids.map(id => {
+      const p = projects[id];
+      if (!p) return '';
+      let done = 0, total = 0;
+      p.nodes.forEach(n => (n.checks || []).forEach(c => { total++; if (c.done) done++; }));
+      return `
+        <div class="proj-item ${id === activeId ? 'active' : ''}">
+          <button type="button" class="proj-item-main" data-open-proj="${id}">
+            <div class="proj-item-name">${escHtml(p.name)}</div>
+            <div class="proj-item-meta">${p.template === 'app' ? '앱 기획' : ('게임 기획' + (p.genre && GENRE_PACKS[p.genre] ? ' · ' + GENRE_PACKS[p.genre].label : ''))} · 노드 ${p.nodes.length}개 · 체크 ${done}/${total}</div>
+          </button>
+          ${meta.ids.length > 1 ? `
+            <button type="button" class="mini-del" data-del-proj="${id}" aria-label="프로젝트 삭제">
+              <svg class="glyph" style="width:17px;height:17px" aria-hidden="true"><use href="#glyph-trash"></use></svg>
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-open-proj]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeId = btn.dataset.openProj;
+        try { sessionStorage.setItem(SESSION_ACTIVE, activeId); } catch (_) {}
+        selectedId = currentProj()?.nodes[0]?.id || null;
+        document.getElementById('modalProjects').classList.remove('open');
+        updateProgress();
+        renderMap();
+        if (viewMode === 'list') renderOutline();
+        renderInspector();
+        fitToScreen();
+      });
+    });
+
+    listEl.querySelectorAll('[data-del-proj]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.delProj;
+        const p = projects[id];
+        openConfirm('프로젝트를 삭제할까요?', `"${p?.name}"의 모든 노드와 체크가 삭제됩니다.`, () => {
+          removeProjectStorage(id);
+          if (activeId === id) {
+            activeId = meta.ids[0];
+            try { sessionStorage.setItem(SESSION_ACTIVE, activeId); } catch (_) {}
+          }
+          selectedId = currentProj()?.nodes[0]?.id || null;
+          renderProjectList();
+          updateProgress();
+          renderMap();
+          if (viewMode === 'list') renderOutline();
+          renderInspector();
+          fitToScreen();
+          showToast('프로젝트를 삭제했어요');
+        });
+      });
+    });
+  }
+
+  const AI_REVIEW_ITEMS = {
+    game: [
+      { id: 'ai_g1', role: 'AI 초안·반론', title: '핵심 루프 허점 검증', desc: '1분 루프가 지루해지거나 정답이 하나로 굳어지는지 비평 요청', prompt: '아래 게임 기획의 핵심 루프에서 10분 안에 지루해질 지점, 선택지가 하나뿐인 지점, 플레이어가 이탈할 이유 3가지를 솔직하게 지적해 줘.' },
+      { id: 'ai_g2', role: 'AI 스코프 컷', title: '첫 빌드(MVP) 과부하 점검', desc: '초보자·1인 개발 기준으로 첫 버전에서 빼야 할 기능 골라내기', prompt: '1인 인디 개발 기준으로 아래 기획에서 첫 빌드(MVP)에 꼭 필요한 3개만 남기고, 지금 빼야 할 기능과 그 이유를 표로 정리해 줘.' },
+      { id: 'ai_g3', role: 'AI 데이터 설계', title: '수치·이벤트 데이터 구조화', desc: 'JSON / ScriptableObject 스키마 초안과 샘플 3건 생성', prompt: '아래 게임의 핵심 요소(캐릭터·아이템·이벤트·밸런스 수치)를 코드에서 분리할 수 있도록 JSON 스키마와 예시 데이터 3건으로 정리해 줘.' },
+      { id: 'ai_g4', role: 'AI 예외 점검', title: '엣지 케이스·버그 시나리오', desc: '무한 루프, 연타, 리소스 0, 저장 불러오기 꼬임 체크', prompt: '아래 게임 규칙을 구현할 때 생기기 쉬운 치명적인 엣지 케이스(연타, 수치 0 이하, 턴 꼬임, 세이브/로드 누락) 5가지와 방어 방법을 알려 줘.' },
+      { id: 'ai_g5', role: 'AI 온보딩 검수', title: '첫 30초 설명 없이 이해되는지', desc: '튜토리얼 텍스트 대신 시각 피드백으로 바꿀 지점 찾기', prompt: '처음 게임을 켠 유저 입장에서 첫 30초 동안 긴 설명창 없이도 규칙을 이해할 수 있게, 텍스트를 줄이고 시각 힌트로 바꿀 부분 3개를 제안해 줘.' },
+      { id: 'ai_g6', role: '사람 최종 검수', title: '재미·취향·출시 기준 확정', desc: '직접 5분 플레이해 보고 AI 제안을 채택할지 기각할지 결정', prompt: '직접 5분 플레이테스트한 결과 아래가 불편했어. 원인이 규칙 문제인지, UI 문제인지, 손맛(피드백) 문제인지 나눠서 고칠 순서대로 우선순위 잡아 줘.' },
+    ],
+    app: [
+      { id: 'ai_a1', role: 'AI 초안·반론', title: '문제 정의·차별성 검증', desc: '기존 앱/메모장으로 해결 안 되는 진짜 불편인지 냉정하게 검토', prompt: '아래 앱 기획이 기존 서비스나 기본 메모 앱 대신 굳이 새로 깔아야 할 이유가 있는지 냉정하게 평가하고, 약한 가설 3가지를 짚어 줘.' },
+      { id: 'ai_a2', role: 'AI 스코프 컷', title: '첫 버전(MVP) 기능 압축', desc: '로그인·결제·알림 없이도 핵심 가치가 도는지 먼저 확인', prompt: '1인 개발 기준으로 아래 앱 기획에서 첫 버전(MVP)에 필수인 화면 3장과 기능만 남기고, 뒤로 미룰 기능을 근거와 함께 나눠 줘.' },
+      { id: 'ai_a3', role: 'AI 데이터 설계', title: '데이터·API 구조 초안', desc: '저장 항목·상태값·예외 응답을 깔끔한 스키마로 정리', prompt: '아래 앱의 저장 데이터 구조(JSON/DB 테이블)와 필수 API 엔드포인트 목록, 빠지기 쉬운 필드를 초보자도 이해하기 쉽게 정리해 줘.' },
+      { id: 'ai_a4', role: 'AI 예외 점검', title: '빈 화면·오프라인·오류 시나리오', desc: '데이터 0개, 네트워크 끊김, 잘못된 입력 처리 확인', prompt: '아래 앱에서 데이터 0개(빈 상태), 오프라인, 잘못된 입력, 중복 클릭 상황에서 사용자에게 보여 줄 화면과 처리 규칙을 정리해 줘.' },
+      { id: 'ai_a5', role: 'AI 보안·권한 검수', title: '개인정보·외부 권한 최소화', desc: '꼭 필요한 권한만 쓰는지, 민감정보 저장 방식 점검', prompt: '아래 앱 기획에서 불필요한 개인정보 수집이나 기기 권한, 보안상 조심해야 할 지점 3가지와 대안을 짚어 줘.' },
+      { id: 'ai_a6', role: '사람 최종 검수', title: '실사용 동선·버튼 수 점검', desc: '직접 폰으로 5분 써 보고 탭 횟수·글씨 크기·만족도 최종 결정', prompt: '직접 써 보니 아래 동선이 번거로웠어. 탭 횟수를 줄이거나 한눈에 보이게 바꿀 수 있는 UI 개선안 3가지를 제안해 줘.' },
+    ],
+  };
+
+  const VERIFY_FOCUS_MAP = {
+    all:   '논리적 허점, 과한 스코프, 빠진 예외 케이스, 더 단순하고 현실적인 대안',
+    loop:  '플레이/사용 핵심 루프가 지루해지거나 선택지가 하나로 굳어지는 지점과 실제 재미 개선안',
+    scope: '1인/소규모 개발 기준으로 과하게 부푼 기능과 지금 당장 빼도 되는 기능 목록',
+    edge:  '놓치기 쉬운 엣지 케이스, 버그 유발 조건, 저장/불러오기 및 예외 상태 누락',
+    tech:  '실제 구현 난이도, 유지보수 부담, 데이터 분리나 아키텍처 관점의 위험 요소',
+  };
+
+  const KEY_AI_CHECKS_PREFIX = 'gdm_v1_aicheck_';
+
+  // Glossary Modal
+  function renderGlossary(filter = '') {
+    const q = filter.trim().toLowerCase();
+    const listEl = document.getElementById('glossaryList');
+    const items = GLOSSARY.filter(g =>
+      !q ||
+      g.term.toLowerCase().includes(q) ||
+      g.en.toLowerCase().includes(q) ||
+      g.desc.toLowerCase().includes(q)
+    );
+    listEl.innerHTML = items.length ? items.map(g => `
+      <div class="glossary-item">
+        <div>
+          <span class="glossary-term">${escHtml(g.term)}</span>
+          <span class="glossary-en">${escHtml(g.en)}</span>
+        </div>
+        <div class="glossary-desc">${escHtml(g.desc)}</div>
+        <div class="glossary-ex">${escHtml(g.ex)}</div>
+      </div>
+    `).join('') : '<div class="hint-line" style="padding:12px 0;text-align:center;">찾는 용어가 없어요.</div>';
+  }
+  function openGlossary() {
+    document.getElementById('glossarySearch').value = '';
+    renderGlossary('');
+    document.getElementById('modalGlossary').classList.add('open');
+  }
+  document.getElementById('btnGlossary').addEventListener('click', openGlossary);
+  document.getElementById('glossarySearch').addEventListener('input', (e) => {
+    renderGlossary(e.target.value);
+  });
+
+  // AI Review Checklist & Cross-Verify Modal
+  let verifyFocus = 'all';
+
+  function loadAiCheckState(projId) {
+    try {
+      const raw = localStorage.getItem(KEY_AI_CHECKS_PREFIX + projId);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+  function saveAiCheckState(projId, stateObj) {
+    try {
+      localStorage.setItem(KEY_AI_CHECKS_PREFIX + projId, JSON.stringify(stateObj));
+    } catch (_) {}
+  }
+
+  function renderAiCheckList() {
+    const proj = currentProj();
+    const tpl = proj?.template === 'app' ? 'app' : 'game';
+    const items = AI_REVIEW_ITEMS[tpl];
+    const state = loadAiCheckState(proj?.id || 'default');
+    const el = document.getElementById('aiCheckList');
+
+    el.innerHTML = items.map(it => {
+      const checked = !!state[it.id];
+      return `
+        <div class="glossary-item" style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;align-items:flex-start;gap:10px;">
+            <button type="button" class="check-box ${checked ? 'checked' : ''}" data-ai-toggle="${it.id}" aria-label="검수 체크">
+              ${checked ? '<svg class="glyph" style="width:15px;height:15px" aria-hidden="true"><use href="#glyph-check"></use></svg>' : ''}
+            </button>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="glossary-term" style="${checked ? 'text-decoration:line-through;color:var(--quiet);' : ''}">${escHtml(it.title)}</span>
+                <span class="badge">${escHtml(it.role)}</span>
+              </div>
+              <div class="glossary-ex" style="margin-top:3px;">${escHtml(it.desc)}</div>
+            </div>
+            <button type="button" class="btn-pill" data-ai-ask="${it.id}" style="min-height:36px;padding:0 10px;font-size:12px;">질문 만들기</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    el.querySelectorAll('[data-ai-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.aiToggle;
+        state[id] = !state[id];
+        saveAiCheckState(proj?.id || 'default', state);
+        renderAiCheckList();
+      });
+    });
+
+    el.querySelectorAll('[data-ai-ask]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const it = items.find(x => x.id === btn.dataset.aiAsk);
+        if (!it) return;
+        const summary = buildMarkdown(proj);
+        const fullPrompt = `${it.prompt}\n\n---\n[현재 기획안]\n${summary}`;
+        document.getElementById('exportText').value = fullPrompt;
+        document.getElementById('modalAiVerify').classList.remove('open');
+        document.getElementById('modalExport').classList.add('open');
+        showToast('질문 프롬프트를 만들었어요');
+      });
+    });
+  }
+
+  function setAiTab(tab) {
+    const isCheck = tab === 'check';
+    document.getElementById('aiTabCheck').classList.toggle('active', isCheck);
+    document.getElementById('aiTabCross').classList.toggle('active', !isCheck);
+    document.getElementById('aiPaneCheck').style.display = isCheck ? 'flex' : 'none';
+    document.getElementById('aiPaneCross').style.display = isCheck ? 'none' : 'flex';
+  }
+
+  document.getElementById('btnAiVerify').addEventListener('click', () => {
+    renderAiCheckList();
+    setAiTab('check');
+    document.getElementById('modalAiVerify').classList.add('open');
+  });
+  document.getElementById('aiTabCheck').addEventListener('click', () => setAiTab('check'));
+  document.getElementById('aiTabCross').addEventListener('click', () => setAiTab('cross'));
+
+  document.querySelectorAll('#verifyFocusChips [data-focus]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      verifyFocus = btn.dataset.focus;
+      document.querySelectorAll('#verifyFocusChips [data-focus]').forEach(b => {
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+
+  document.getElementById('btnGenCrossPrompt').addEventListener('click', () => {
+    const first = document.getElementById('aiFirstAnswer').value.trim();
+    if (!first) {
+      showToast('1차 AI 답변을 먼저 붙여 넣어 주세요.');
+      return;
+    }
+    const proj = currentProj();
+    const summary = buildMarkdown(proj);
+    const focusText = VERIFY_FOCUS_MAP[verifyFocus] || VERIFY_FOCUS_MAP.all;
+    const prompt = [
+      '너는 깐깐한 시니어 기획자·테크 리드야. 아래 [1차 AI 답변]을 칭찬 없이 비판적으로 교차 검증해 줘.',
+      '',
+      `[집중 검증 관점]`,
+      `- ${focusText}`,
+      '',
+      `[출력 형식]`,
+      '1. 그대로 믿으면 위험한 주장/가정 (최대 3개)',
+      '2. 1차 답변이 놓친 핵심 포인트·예외 (최대 3개)',
+      '3. 맞다고 검증된 부분 (짧게)',
+      '4. 당장 수정할 우선순위 제안 (1→2→3)',
+      '',
+      '---',
+      '[현재 기획안 요약]',
+      summary,
+      '',
+      '---',
+      '[1차 AI 답변]',
+      first,
+    ].join('\n');
+    document.getElementById('aiCrossOutput').value = prompt;
+    showToast('교차 검증 프롬프트 완성!');
+  });
+
+  document.getElementById('btnCopyCrossPrompt').addEventListener('click', () => {
+    const ta = document.getElementById('aiCrossOutput');
+    if (!ta.value.trim()) {
+      showToast('먼저 프롬프트를 만들어 주세요.');
+      return;
+    }
+    ta.focus();
+    ta.select();
+    try { ta.setSelectionRange(0, ta.value.length); } catch (_) {}
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    showToast(ok ? '복사했어요. 다른 AI에 붙여 넣으세요' : '전체 선택했어요. 길게 눌러 복사하세요');
+  });
+
+  // Shared image attachment helper (supports file picker + drag & drop)
+  function attachImageFileToNode(file, targetNode) {
+    const proj = currentProj();
+    if (!proj || !file || !file.type || !file.type.startsWith('image/')) {
+      showToast('이미지 파일만 첨부할 수 있어요.');
+      return;
+    }
+    const fallbackNode =
+      targetNode ||
+      findNode(selectedId) ||
+      proj.nodes.find(n => n.cat === 'media') ||
+      proj.nodes[0];
+    if (!fallbackNode) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 640;
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.76);
+        fallbackNode.media = fallbackNode.media || [];
+        fallbackNode.media.push({
+          id: uid('m'), kind: 'image',
+          title: (file.name || '참고 이미지').replace(/\.[^.]+$/, ''),
+          note: `${w}×${h} 참고 이미지`,
+          dataUrl,
+        });
+        saveProject(proj);
+        selectedId = fallbackNode.id;
+        renderMap();
+        if (viewMode === 'list') renderOutline();
+        renderInspector();
+        showToast(`"${fallbackNode.title}"에 사진을 붙였어요`);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // Drag & drop external image files onto a node or anywhere on screen
+  const dropOverlay = document.getElementById('dropOverlay');
+  let dragDepth = 0;
+
+  function hasImageFiles(dt) {
+    if (!dt) return false;
+    if (dt.types && Array.from(dt.types).includes('Files')) return true;
+    return false;
+  }
+
+  function clearDropHighlight() {
+    dropOverlay.classList.remove('show');
+    world.querySelectorAll('.node.drop-target').forEach(el => el.classList.remove('drop-target'));
+  }
+
+  window.addEventListener('dragenter', (e) => {
+    if (!hasImageFiles(e.dataTransfer)) return;
+    e.preventDefault();
+    dragDepth++;
+    dropOverlay.classList.add('show');
+  });
+
+  window.addEventListener('dragover', (e) => {
+    if (!hasImageFiles(e.dataTransfer)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    world.querySelectorAll('.node.drop-target').forEach(el => el.classList.remove('drop-target'));
+    const nodeEl = e.target.closest?.('.node');
+    if (nodeEl) {
+      nodeEl.classList.add('drop-target');
+      dropOverlay.classList.remove('show');
+    } else {
+      dropOverlay.classList.add('show');
+    }
+  });
+
+  window.addEventListener('dragleave', (e) => {
+    if (!hasImageFiles(e.dataTransfer)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) clearDropHighlight();
+  });
+
+  window.addEventListener('drop', (e) => {
+    if (!hasImageFiles(e.dataTransfer)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    const nodeEl = e.target.closest?.('.node');
+    const targetNode = nodeEl ? findNode(nodeEl.dataset.id) : null;
+    clearDropHighlight();
+
+    const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
+    if (!files.length) {
+      showToast('이미지 파일(PNG, JPG, WebP 등)을 끌어 놓아 주세요.');
+      return;
+    }
+    files.forEach(f => attachImageFileToNode(f, targetNode));
+  });
+
+  // Wire global controls
+  document.getElementById('btnProjects').addEventListener('click', () => {
+    renderProjectList();
+    document.getElementById('modalProjects').classList.add('open');
+  });
+
+  // Template & Genre picker state
+  let selectedTemplate = 'game';
+  let selectedGenre = 'none';
+  document.querySelectorAll('#templatePicker [data-tpl]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedTemplate = btn.dataset.tpl;
+      document.querySelectorAll('#templatePicker [data-tpl]').forEach(b => {
+        b.classList.toggle('active', b === btn);
+      });
+      document.getElementById('genrePickerWrap').style.display =
+        selectedTemplate === 'game' ? 'block' : 'none';
+      document.getElementById('newProjectName').placeholder =
+        selectedTemplate === 'app'
+          ? '새 앱 프로젝트 이름 (예: 가계부 앱)'
+          : '새 게임 프로젝트 이름 (예: 오델로 RPG)';
+    });
+  });
+
+  document.querySelectorAll('#genrePicker [data-genre]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedGenre = btn.dataset.genre;
+      document.querySelectorAll('#genrePicker [data-genre]').forEach(b => {
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+
+  document.getElementById('btnCreateProject').addEventListener('click', () => {
+    const input = document.getElementById('newProjectName');
+    const defaultName = selectedTemplate === 'app' ? '새 앱 프로젝트' : '새 게임 프로젝트';
+    const name = input.value.trim() || defaultName;
+    const np = makeTemplateProject(name, selectedTemplate, selectedGenre);
+    projects[np.id] = np;
+    activeId = np.id;
+    try { sessionStorage.setItem(SESSION_ACTIVE, activeId); } catch (_) {}
+    saveProject(np);
+    input.value = '';
+    selectedId = np.nodes[0].id;
+    document.getElementById('modalProjects').classList.remove('open');
+    updateProgress();
+    renderMap();
+    if (viewMode === 'list') renderOutline();
+    renderInspector();
+    fitToScreen();
+    showToast(`"${name}"을 만들었어요`);
+  });
+
+  document.getElementById('btnResetTemplate').addEventListener('click', () => {
+    const np = makeTemplateProject('게임 기획 템플릿', 'game', selectedGenre);
+    projects[np.id] = np;
+    activeId = np.id;
+    saveProject(np);
+    selectedId = np.nodes[0].id;
+    renderProjectList();
+    updateProgress();
+    renderMap();
+    if (viewMode === 'list') renderOutline();
+    renderInspector();
+    fitToScreen();
+    document.getElementById('modalProjects').classList.remove('open');
+    showToast('게임 기획 템플릿으로 열었어요');
+  });
+
+  document.getElementById('btnResetAppTemplate').addEventListener('click', () => {
+    const np = makeTemplateProject('앱 기획 템플릿', 'app');
+    projects[np.id] = np;
+    activeId = np.id;
+    saveProject(np);
+    selectedId = np.nodes[0].id;
+    renderProjectList();
+    updateProgress();
+    renderMap();
+    if (viewMode === 'list') renderOutline();
+    renderInspector();
+    fitToScreen();
+    document.getElementById('modalProjects').classList.remove('open');
+    showToast('앱 기획 템플릿으로 열었어요');
+  });
+
+  document.getElementById('btnImportJson').addEventListener('click', () => {
+    document.getElementById('importFileInput').click();
+  });
+  document.getElementById('importFileInput').addEventListener('change', (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!parsed || !Array.isArray(parsed.nodes)) throw new Error('invalid');
+        parsed.id = uid('p');
+        parsed.name = parsed.name || '가져온 프로젝트';
+        projects[parsed.id] = parsed;
+        activeId = parsed.id;
+        saveProject(parsed);
+        selectedId = parsed.nodes[0]?.id || null;
+        document.getElementById('modalProjects').classList.remove('open');
+        updateProgress();
+        renderMap();
+        if (viewMode === 'list') renderOutline();
+        renderInspector();
+        fitToScreen();
+        showToast('JSON을 불러왔어요');
+      } catch (_) {
+        showToast('JSON 형식을 확인해 주세요.');
+      }
+    };
+    reader.readAsText(f);
+  });
+
+  document.getElementById('btnExport').addEventListener('click', () => {
+    const proj = currentProj();
+    document.getElementById('exportText').value = buildMarkdown(proj);
+    document.getElementById('modalExport').classList.add('open');
+  });
+
+  document.getElementById('btnCopyMd').addEventListener('click', () => {
+    const ta = document.getElementById('exportText');
+    ta.focus();
+    ta.select();
+    try { ta.setSelectionRange(0, ta.value.length); } catch (_) {}
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    showToast(ok ? '마크다운을 복사했어요' : '전체 선택했어요. 길게 눌러 복사하세요');
+  });
+
+  document.getElementById('btnDownloadJson').addEventListener('click', () => {
+    const proj = currentProj();
+    const blob = new Blob([JSON.stringify(proj, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(proj.name || 'game-gdd').replace(/[^\w가-힣-]+/g, '_')}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  document.getElementById('btnViewMap').addEventListener('click', () => setView('map'));
+  document.getElementById('btnViewList').addEventListener('click', () => setView('list'));
+
+  document.getElementById('btnZoomIn').addEventListener('click', () => {
+    const r = stage.getBoundingClientRect();
+    zoomAt(r.width / 2, r.height / 2, zoom * 1.18);
+  });
+  document.getElementById('btnZoomOut').addEventListener('click', () => {
+    const r = stage.getBoundingClientRect();
+    zoomAt(r.width / 2, r.height / 2, zoom / 1.18);
+  });
+  document.getElementById('btnFit').addEventListener('click', fitToScreen);
+  document.getElementById('btnAutoLayout').addEventListener('click', autoLayout);
+  document.getElementById('btnAddChild').addEventListener('click', () => {
+    const proj = currentProj();
+    const target = selectedId || proj?.nodes[0]?.id;
+    addChildNode(target);
+  });
+
+  document.getElementById('btnCloseInspector').addEventListener('click', closeInspector);
+  inspectorBackdrop.addEventListener('click', closeInspector);
+
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById(btn.dataset.close).classList.remove('open');
+    });
+  });
+
+  document.querySelectorAll('.modal-backdrop').forEach(bd => {
+    bd.addEventListener('click', (e) => {
+      if (e.target === bd) bd.classList.remove('open');
+    });
+  });
+
+  window.addEventListener('resize', () => {
+    if (viewMode === 'map') renderMap();
+  });
+
+  // Init
+  loadAll();
+  selectedId = currentProj()?.nodes[0]?.id || null;
+  updateProgress();
+  setView(viewMode);
+  renderInspector();
+  requestAnimationFrame(() => fitToScreen());
+})();
+</script>
+</body>
+</html>
